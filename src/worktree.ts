@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 
@@ -74,6 +74,8 @@ export async function createFixWorktree(
 
   // Recreate branch cleanly from HEAD so a retried task starts from a known clean state
   await runGit(absRoot, ["worktree", "add", "-B", branchName, worktreePath, "HEAD"]);
+  const baseSha = await runGit(worktreePath, ["rev-parse", "HEAD"]);
+  writeFileSync(join(absWorktrees, `${taskId}.base`), `${baseSha}\n`, "utf8");
 
   const rootNodeModules = join(absRoot, "node_modules");
   const wtNodeModules = join(worktreePath, "node_modules");
@@ -85,6 +87,17 @@ export async function createFixWorktree(
 }
 
 /**
+ * Base commit recorded when the worktree was created (null if unknown).
+ */
+async function resolveWorktreeBase(worktreePath: string): Promise<string | null> {
+  const basePath = join(resolve(worktreePath, ".."), `${worktreePath.split("/").pop()}.base`);
+  if (!existsSync(basePath)) return null;
+  
+  const sha = readFileSync(basePath, "utf8").trim();
+  return /^[0-9a-f]{7,64}$/.test(sha) ? sha : null;
+}
+
+/**
  * Inspect git diff inside the worktree to ensure Tirion produced a non-empty, safe diff.
  */
 export async function inspectWorktreeDiff(worktreePath: string): Promise<{
@@ -93,19 +106,30 @@ export async function inspectWorktreeDiff(worktreePath: string): Promise<{
   statSummary: string;
   patchText: string;
 }> {
-  const status = await runGit(worktreePath, ["status", "--porcelain"]);
-  const changedFiles = status
+  // Include changes Tirion may have committed itself (compare against the worktree's base commit).
+  const baseRef = await resolveWorktreeBase(worktreePath);
+  const status = await runGit(
+    worktreePath,
+    baseRef ? ["diff", "--name-status", baseRef] : ["status", "--porcelain"],
+  );
+  const untracked = baseRef
+    ? (await runGit(worktreePath, ["ls-files", "--others", "--exclude-standard"])).split("\n").filter(Boolean).map((f) => `?? ${f}`).join("\n")
+    : "";
+  const combinedStatus = [status, untracked].filter(Boolean).join("\n");
+  const changedFiles = combinedStatus
     .split("\n")
     .map((l) => l.trim())
     .filter((l) => l.length > 0)
-    .map((l) => l.slice(3).trim()).filter((f) => f !== "node_modules");
+    .map((l) => (l.includes("\t") ? l.split("\t").pop()! : l.slice(3)).trim())
+    .filter((f) => f !== "node_modules");
 
   if (changedFiles.length === 0) {
     return { hasChanges: false, changedFiles: [], statSummary: "", patchText: "" };
   }
 
-  const statSummary = await runGit(worktreePath, ["diff", "--stat"]).catch(() => "");
-  const patchText = await runGit(worktreePath, ["diff"]).catch(() => "");
+  const diffBase = baseRef ? [baseRef] : [];
+  const statSummary = await runGit(worktreePath, ["diff", "--stat", ...diffBase]).catch(() => "");
+  const patchText = await runGit(worktreePath, ["diff", ...diffBase]).catch(() => "");
   return {
     hasChanges: true,
     changedFiles,
@@ -123,7 +147,11 @@ export async function commitWorktreeFix(
   patchOutPath?: string,
 ): Promise<{ commitSha: string; patchPath: string | null }> {
   await runGit(worktreePath, ["add", "-A"]);
-  await runGit(worktreePath, ["commit", "-m", message]);
+  const staged = await runGit(worktreePath, ["diff", "--cached", "--name-only"]);
+  if (staged.length > 0) {
+    await runGit(worktreePath, ["commit", "-m", message]);
+  }
+  // else: Tirion already committed its verified fix; keep that commit as the task commit.
   const commitSha = await runGit(worktreePath, ["rev-parse", "HEAD"]);
 
   let patchPath: string | null = null;

@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { Finding, TirionRunResult } from "./types.js";
 
 export interface TirionExecOptions {
@@ -16,22 +16,65 @@ export interface TirionExecOptions {
 /**
  * Build a focused, deterministic prompt for headless Tirion to resolve a finding in one file.
  */
-export function buildTirionFixPrompt(targetRelPath: string, finding: Finding): string {
+export function buildTirionFixPrompt(
+  targetRelPath: string,
+  finding: Finding,
+  currentFileContent?: string,
+): string {
   const fullRelFile = targetRelPath === "." ? finding.filePath : `${targetRelPath}/${finding.filePath}`;
+  const fileLines = currentFileContent?.split("\n");
   const bullets = finding.details
-    .map((d) => `- Line ${d.line} [${d.ruleId}] (${d.severity}): ${d.message}`)
+    .map((d) => {
+      const sourceLine = fileLines?.[d.line - 1]?.trim();
+      const anchor = sourceLine ? `  |  source: \`${sourceLine}\`` : "";
+      return `- Line ${d.line} [${d.ruleId}] (${d.severity}): ${d.message}${anchor}`;
+    })
     .join("\n");
 
-  return [
+  const lines = [
     `Fix all static-analysis findings in ${fullRelFile} without breaking existing behavior or public exports.`,
     "Findings to resolve:",
     bullets,
+  ];
+
+  if (currentFileContent !== undefined) {
+    // Give the small local model the exact current file so it never guesses lines it has not read.
+    lines.push(
+      "",
+      `Current exact content of ${fullRelFile} (do not invent different code):`,
+      "```ts",
+      currentFileContent.replace(/\n$/, ""),
+      "```",
+    );
+  }
+
+  lines.push(
     "Rules:",
     "- Edit only this file unless a type import requires a companion change.",
-    "- Replace 'var' with 'let' or 'const', replace '==' / '!=' with '===' / '!==', remove unused variables/parameters (or prefix unused parameter with '_'), and replace 'any' with strict TypeScript types (e.g. 'unknown' + narrowing or the exact interface).",
+    "- Replace 'var' with 'let' or 'const', replace '==' / '!=' with '===' / '!==', and replace 'any' with strict TypeScript types (e.g. 'unknown' + narrowing or the exact interface).",
+    "- For every unused-variable finding: if it is a local variable/constant declaration, DELETE that whole declaration line; if it is a function parameter, prefix it with '_'. Do not leave any unused variable in the file.",
+    "- Fix EVERY finding listed above, not just some of them.",
+    `- Apply the fix in ONE edit: call write_file once with path "${fullRelFile}" and the complete corrected file content (keep every export and all unrelated lines exactly as shown above), then stop. Do not run shell commands.`,
     "- Keep all existing tests passing and do not add comments disabling lint rules.",
     "/no_think",
-  ].join("\n");
+  );
+  return lines.join("\n");
+}
+
+/**
+ * Read the current content of the finding's file inside the worktree (undefined if unreadable).
+ */
+export function readFindingFileContent(
+  worktreePath: string,
+  targetRelPath: string,
+  finding: Finding,
+): string | undefined {
+  const fullRelFile = targetRelPath === "." ? finding.filePath : `${targetRelPath}/${finding.filePath}`;
+  try {
+    return readFileSync(join(worktreePath, fullRelFile), "utf8");
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -60,8 +103,17 @@ export async function runTirionFix(options: TirionExecOptions): Promise<TirionRu
   const startMs = Date.now();
   mkdirSync(dirname(options.transcriptPath), { recursive: true });
 
-  const prompt = buildTirionFixPrompt(options.targetRelPath, options.finding);
+  const prompt = buildTirionFixPrompt(
+    options.targetRelPath,
+    options.finding,
+    readFindingFileContent(options.worktreePath, options.targetRelPath, options.finding),
+  );
   const args = ["--cd", options.worktreePath];
+  // The prompt already carries the exact file content; steer the small model to write_file
+  // instead of apply_patch (which needs a prior read snapshot and fails as "Stale").
+  if (process.env.NIGHT_CREW_TIRION_ALLOW_APPLY_PATCH !== "1") {
+    args.push("--deny-tool", "apply_patch");
+  }
   if (options.instructionsFile && existsSync(options.instructionsFile)) {
     args.push("--instructions-file", options.instructionsFile);
   }
@@ -108,8 +160,12 @@ export async function runTirionFix(options: TirionExecOptions): Promise<TirionRu
 
     child.on("close", (code) => {
       clearTimeout(hardKillTimer);
-      outStream.end();
-      const exitCode = code ?? 1;
+      // Wait until the transcript is fully flushed to disk before reporting the result,
+      // otherwise readers can observe a truncated/empty JSONL transcript.
+      outStream.end(() => finish(code ?? 1));
+    });
+
+    const finish = (exitCode: number) => {
       resolvePromise({
         exitCode,
         timedOut: timedOut || exitCode === 143,
@@ -118,18 +174,19 @@ export async function runTirionFix(options: TirionExecOptions): Promise<TirionRu
         transcriptPath: options.transcriptPath,
         stderrExcerpt: stderrBuf.trim().slice(0, 600),
       });
-    });
+    };
 
     child.on("error", (err) => {
       clearTimeout(hardKillTimer);
-      outStream.end();
-      resolvePromise({
+      outStream.end(() => {
+        resolvePromise({
         exitCode: 1,
         timedOut: false,
         durationMs: Date.now() - startMs,
         sessionId,
         transcriptPath: options.transcriptPath,
-        stderrExcerpt: err.message,
+          stderrExcerpt: err.message,
+        });
       });
     });
   });

@@ -11,3 +11,4 @@ runs/worktrees/
 *.log
 !runs/rehearsal-pull-the-plug.log
 !runs/night-shift.log
+runs/shift-window.json
