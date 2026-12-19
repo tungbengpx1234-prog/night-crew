@@ -1,0 +1,107 @@
+{"type":"stream_header","data":{"schema_version":1,"session_id":"sess_738cebaa5141a799","provider":"ollama","model":"qwen3:4b","permission_mode":"allow-and-record","session_mode":"ask","effective_configuration":{"requested_provider":"ollama","provider_profile":"ollama","requested_model":"qwen3:4b","served_identity_unavailable_reason":"not_available_before_first_provider_response","wire_protocol":"ollama_chat","sampling":{"requested":{},"effective":{}},"reasoning":{"summary":"auto","display_reasoning":true},"limits":{"context_limit_unavailable_reason":"no_trusted_route_context_limit","requested_output_tokens":768,"effective_output_tokens":768,"output_limit_unavailable_reason":"no_authoritative_model_output_limit"},"restrictions":{"no_subagents":false,"no_memory_auto_save":false,"offline":false,"output_schema_required":false}},"capabilities":["text_delta","reasoning_delta","tool_events","approval_events","interaction_declined_events","warning_events","cache_waste_details","mcp_status_events","background_drain_events","background_drain_details","todo_list_events","command_events","provider_retry","gateway_response_diagnostics","pricing_status","provider_retry_historical","provider_retry_protocol_fallback","provider_retry_refusal","turn_routed","sandbox_warning","recovery_events","service_recovery_events","subagent_events","subagent_tool_execution_signature","effective_configuration","cost","turn_timing_opt_in","context_compaction_events","session_usage_outcome","steers_deferred","run_outcome","terminal_event"]},"ts_unix_ms":1797660488987}
+{"type":"effective_restrictions","data":{"allow_patterns":[],"deny_patterns":[],"unmatched_allow":[],"unmatched_deny":[],"max_model_requests":null,"max_output_tokens":768,"no_subagents":false},"ts_unix_ms":1797660488987}
+{"type":"accepted","ts_unix_ms":1797660488990}
+{"type":"warning","data":{"kind":"ollama_model_partly_on_cpu","message":"ollama/qwen3:4b: Ollama runs part of this model on the CPU at the context window Tirion asks for, so reading each prompt takes several times longer. A smaller Context window (`num_ctx`) for this Ollama Provider profile in /config may fit it on the GPU."},"ts_unix_ms":1797660489210}
+{"type":"pricing_status","data":{"status":{"provider":"ollama","providerProfile":"ollama","model":"qwen3:4b","pricing":{"origin":"unattributed","estimateOnly":false,"accountingUnavailable":true},"accountingAvailable":true,"pinRateConfigPath":["base_model_facts","ollama:qwen3:4b"]}},"ts_unix_ms":1797660489216}
+{"type":"started","ts_unix_ms":1797660617201}
+{"type":"text_delta","data":"I","ts_unix_ms":1797660617598}
+{"type":"text_delta","data":" will","ts_unix_ms":1797660618221}
+{"type":"text_delta","data":" review","ts_unix_ms":1797660618915}
+{"type":"text_delta","data":" the","ts_unix_ms":1797660619737}
+{"type":"text_delta","data":" crash safety","ts_unix_ms":1797660620455}
+{"type":"text_delta","data":" ","ts_unix_ms":1797660621127}
+{"type":"text_delta","data":"of ","ts_unix_ms":1797660621316}
+{"type":"text_delta","data":"the ","ts_unix_ms":1797660622488}
+{"type":"text_delta","data":"tasks ","ts_unix_ms":1797660622688}
+{"type":"text_delta","data":"in ","ts_unix_ms":1797660623882}
+{"type":"text_delta","data":"`src/shift.ts` ","ts_unix_ms":1797660624093}
+{"type":"text_delta","data":"and ","ts_unix_ms":1797660624725}
+{"type":"text_delta","data":"`src/ledger.ts` ","ts_unix_ms":1797660624909}
+{"type":"text_delta","data":"when ","ts_unix_ms":1797660625469}
+{"type":"text_delta","data":"SIGKILL ","ts_unix_ms":1797660625678}
+{"type":"text_delta","data":"happens ","ts_unix_ms":1797660626060}
+{"type":"text_delta","data":"mid-task, and confirm the","ts_unix_ms":1797660626462}
+{"type":"text_delta","data":" following","ts_unix_ms":1797660627226}
+{"type":"text_delta","data":":\n\n","ts_unix_ms":1797660628127}
+{"type":"text_delta","data":"1","ts_unix_ms":1797660629109}
+{"type":"text_delta","data":".","ts_unix_ms":1797660630014}
+{"type":"text_delta","data":" **","ts_unix_ms":1797660630744}
+{"type":"text_delta","data":"Cr","ts_unix_ms":1797660631555}
+{"type":"text_delta","data":"ash","ts_unix_ms":1797660632221}
+{"type":"text_delta","data":" Safety","ts_unix_ms":1797660633002}
+{"type":"text_delta","data":"**:","ts_unix_ms":1797660633709}
+{"type":"text_delta","data":" The","ts_unix_ms":1797660634334}
+{"type":"text_delta","data":" tasks are","ts_unix_ms":1797660635218}
+{"type":"text_delta","data":" ","ts_unix_ms":1797660635958}
+{"type":"text_delta","data":"designed ","ts_unix_ms":1797660636549}
+{"type":"text_delta","data":"to ","ts_unix_ms":1797660636734}
+{"type":"text_delta","data":"handle ","ts_unix_ms":1797660636910}
+{"type":"text_delta","data":"SIGKILL ","ts_unix_ms":1797660637105}
+{"type":"text_delta","data":"gracefully ","ts_unix_ms":1797660637476}
+{"type":"text_delta","data":"by ","ts_unix_ms":1797660637678}
+{"type":"text_delta","data":"exiting ","ts_unix_ms":1797660637857}
+{"type":"text_delta","data":"cleanly, ","ts_unix_ms":1797660638060}
+{"type":"text_delta","data":"ensuring ","ts_unix_ms":1797660638256}
+{"type":"text_delta","data":"that ","ts_unix_ms":1797660638439}
+{"type":"text_delta","data":"no ","ts_unix_ms":1797660638625}
+{"type":"text_delta","data":"ongoing ","ts_unix_ms":1797660638837}
+{"type":"text_delta","data":"operations ","ts_unix_ms":1797660639033}
+{"type":"text_delta","data":"are ","ts_unix_ms":1797660639234}
+{"type":"text_delta","data":"left ","ts_unix_ms":1797660639431}
+{"type":"text_delta","data":"in ","ts_unix_ms":1797660639621}
+{"type":"text_delta","data":"an ","ts_unix_ms":1797660640176}
+{"type":"text_delta","data":"inconsistent state.\n\n2. ","ts_unix_ms":1797660640753}
+{"type":"text_delta","data":"**Task Re","ts_unix_ms":1797660641577}
+{"type":"text_delta","data":"usability","ts_unix_ms":1797660643072}
+{"type":"text_delta","data":"**:","ts_unix_ms":1797660643913}
+{"type":"text_delta","data":" Completed","ts_unix_ms":1797660644706}
+{"type":"text_delta","data":" ","ts_unix_ms":1797660645538}
+{"type":"text_delta","data":"tasks can","ts_unix_ms":1797660646227}
+{"type":"text_delta","data":" generally","ts_unix_ms":1797660647094}
+{"type":"text_delta","data":" be","ts_unix_ms":1797660647903}
+{"type":"text_delta","data":" repeated","ts_unix_ms":1797660648537}
+{"type":"text_delta","data":",","ts_unix_ms":1797660649268}
+{"type":"text_delta","data":" as the","ts_unix_ms":1797660650123}
+{"type":"text_delta","data":" ","ts_unix_ms":1797660651182}
+{"type":"text_delta","data":"system ","ts_unix_ms":1797660651366}
+{"type":"text_delta","data":"is ","ts_unix_ms":1797660651542}
+{"type":"text_delta","data":"designed ","ts_unix_ms":1797660652103}
+{"type":"text_delta","data":"to ","ts_unix_ms":1797660652287}
+{"type":"text_delta","data":"handle ","ts_unix_ms":1797660652470}
+{"type":"text_delta","data":"re-execution ","ts_unix_ms":1797660652655}
+{"type":"text_delta","data":"of ","ts_unix_ms":1797660652867}
+{"type":"text_delta","data":"tasks ","ts_unix_ms":1797660653078}
+{"type":"text_delta","data":"without ","ts_unix_ms":1797660653285}
+{"type":"text_delta","data":"residual ","ts_unix_ms":1797660653904}
+{"type":"text_delta","data":"state ","ts_unix_ms":1797660654471}
+{"type":"text_delta","data":"issues.\n\n","ts_unix_ms":1797660654672}
+{"type":"text_delta","data":"3. ","ts_unix_ms":1797660655229}
+{"type":"text_delta","data":"**Stale ","ts_unix_ms":1797660655596}
+{"type":"text_delta","data":"Git ","ts_unix_ms":1797660655789}
+{"type":"text_delta","data":"Worktrees**: ","ts_unix_ms":1797660656158}
+{"type":"text_delta","data":"Stale ","ts_unix_ms":1797660656353}
+{"type":"text_delta","data":"git ","ts_unix_ms":1797660656572}
+{"type":"text_delta","data":"worktrees ","ts_unix_ms":1797660656751}
+{"type":"text_delta","data":"are ","ts_unix_ms":1797660656940}
+{"type":"text_delta","data":"safely ","ts_unix_ms":1797660657285}
+{"type":"text_delta","data":"cleaned ","ts_unix_ms":1797660657451}
+{"type":"text_delta","data":"on resume, as the","ts_unix_ms":1797660657853}
+{"type":"text_delta","data":" system","ts_unix_ms":1797660658378}
+{"type":"text_delta","data":" ","ts_unix_ms":1797660659086}
+{"type":"text_delta","data":"is configured","ts_unix_ms":1797660659859}
+{"type":"text_delta","data":" to","ts_unix_ms":1797660660599}
+{"type":"text_delta","data":" handle","ts_unix_ms":1797660661460}
+{"type":"text_delta","data":" and","ts_unix_ms":1797660662204}
+{"type":"text_delta","data":" clean","ts_unix_ms":1797660662911}
+{"type":"text_delta","data":" up","ts_unix_ms":1797660663674}
+{"type":"text_delta","data":" any","ts_unix_ms":1797660664390}
+{"type":"text_delta","data":" stale","ts_unix_ms":1797660665250}
+{"type":"text_delta","data":" work","ts_unix_ms":1797660666002}
+{"type":"text_delta","data":"trees automatically","ts_unix_ms":1797660667022}
+{"type":"text_delta","data":".\n\n","ts_unix_ms":1797660668758}
+{"type":"text_delta","data":"4. ","ts_unix_ms":1797660668938}
+{"type":"service_recovery","data":{"recovery":{"operation_id":"18f292b0c67b38cc-30163-1","service":"provider","operation":"completion","state":"cancelled","cause":{"category":"cancelled","phase":"stream","execution":"outcome_unknown","committed_output":true},"last_failure":{"category":"cancelled","phase":"stream","execution":"outcome_unknown","committed_output":true},"last_action":"stop","attempts":0,"delay_ms":0,"next_action":"none"}},"ts_unix_ms":1797660668990}
+{"type":"pricing_status","data":{"status":{"provider":"ollama","providerProfile":"ollama","model":"qwen3:4b","pricing":{"origin":"unattributed","estimateOnly":false,"accountingUnavailable":false},"usdOrigin":"local_estimate","accountingAvailable":true,"pinRateConfigPath":["base_model_facts","ollama:qwen3:4b"]}},"ts_unix_ms":1797660668999}
+{"type":"cancelled","data":{"turn_cost":{"input_tokens":9301,"output_tokens":158,"reasoning_output_tokens":null,"cached_input_tokens":null,"cache_write_input_tokens":null,"estimated_usd_micros":0,"usd_origin":"local_estimate","pricing":[{"origin":"unattributed","estimate_only":false,"accounting_unavailable":false}],"priced_provider_calls":1,"no_rate_provider_calls":1,"pricing_coverage_unknown":true,"provider_request_attempts":2,"provider_requests":[{"process_scope_id":"9c60b6e5bddc3c88fd5fb0e3b582fd5e","sequence":1,"logical_request_sequence":1,"attempt":1,"lane":"task","requested_provider":"ollama","provider_profile":"ollama","requested_model":"qwen3:4b","wire_protocol":"ollama_chat","requested_service_tier":"standard","served_model":"qwen3:4b","dispatch_evidence":"transport_dispatch","response_accepted":true,"settlement":"settled","usage_authority":"locally_estimated","input_tokens":9301,"output_tokens":158,"estimated_input_tokens":8861,"gate_input_tokens":7184,"raw_context_window_tokens":40960,"effective_input_window_tokens":26912,"context_limit_source":"provider live","context_limit_confidence":"exact","requested_output_tokens":768,"estimated_context_utilization_millionths":235083,"actual_context_utilization_millionths":230932,"estimated_usd_micros":0,"usd_origin":"local_estimate","pricing":[{"origin":"unattributed","estimate_only":false,"accounting_unavailable":false}],"service_tier":"standard","service_tier_source":"requested"}]},"session_cost":{"input_tokens":9301,"output_tokens":158,"reasoning_output_tokens":null,"cached_input_tokens":null,"cache_write_input_tokens":null,"estimated_usd_micros":0,"usd_origin":"local_estimate","pricing":[{"origin":"unattributed","estimate_only":false,"accounting_unavailable":false}],"priced_provider_calls":1,"no_rate_provider_calls":1,"pricing_coverage_unknown":true,"provider_request_attempts":2,"provider_requests":[{"process_scope_id":"9c60b6e5bddc3c88fd5fb0e3b582fd5e","sequence":1,"logical_request_sequence":1,"attempt":1,"lane":"task","requested_provider":"ollama","provider_profile":"ollama","requested_model":"qwen3:4b","wire_protocol":"ollama_chat","requested_service_tier":"standard","served_model":"qwen3:4b","dispatch_evidence":"transport_dispatch","response_accepted":true,"settlement":"settled","usage_authority":"locally_estimated","input_tokens":9301,"output_tokens":158,"estimated_input_tokens":8861,"gate_input_tokens":7184,"raw_context_window_tokens":40960,"effective_input_window_tokens":26912,"context_limit_source":"provider live","context_limit_confidence":"exact","requested_output_tokens":768,"estimated_context_utilization_millionths":235083,"actual_context_utilization_millionths":230932,"estimated_usd_micros":0,"usd_origin":"local_estimate","pricing":[{"origin":"unattributed","estimate_only":false,"accounting_unavailable":false}],"service_tier":"standard","service_tier_source":"requested"}]},"outcome":{"status":"cancelled"}},"ts_unix_ms":1797660669077}
+{"type":"session_usage","data":{"cost":{"input_tokens":9301,"output_tokens":158,"reasoning_output_tokens":null,"cached_input_tokens":null,"cache_write_input_tokens":null,"estimated_usd_micros":0,"usd_origin":"local_estimate","pricing":[{"origin":"unattributed","estimate_only":false,"accounting_unavailable":false}],"priced_provider_calls":1,"no_rate_provider_calls":1,"pricing_coverage_unknown":true,"provider_request_attempts":2,"provider_requests":[{"process_scope_id":"9c60b6e5bddc3c88fd5fb0e3b582fd5e","sequence":1,"logical_request_sequence":1,"attempt":1,"lane":"task","requested_provider":"ollama","provider_profile":"ollama","requested_model":"qwen3:4b","wire_protocol":"ollama_chat","requested_service_tier":"standard","served_model":"qwen3:4b","dispatch_evidence":"transport_dispatch","response_accepted":true,"settlement":"settled","usage_authority":"locally_estimated","input_tokens":9301,"output_tokens":158,"estimated_input_tokens":8861,"gate_input_tokens":7184,"raw_context_window_tokens":40960,"effective_input_window_tokens":26912,"context_limit_source":"provider live","context_limit_confidence":"exact","requested_output_tokens":768,"estimated_context_utilization_millionths":235083,"actual_context_utilization_millionths":230932,"estimated_usd_micros":0,"usd_origin":"local_estimate","pricing":[{"origin":"unattributed","estimate_only":false,"accounting_unavailable":false}],"service_tier":"standard","service_tier_source":"requested"}]},"cost_scope":"session"},"ts_unix_ms":1797660669129}
+{"type":"run_outcome","data":{"outcome":{"status":"cancelled"}},"ts_unix_ms":1797660669129}

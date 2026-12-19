@@ -35,7 +35,7 @@ function buildConfig(args: string[]): NightCrewConfig {
     runDir,
     tirionBin: resolveDefaultTirionBin(),
     tirionInstructionsFile: existsSync(instructionsCandidate) ? instructionsCandidate : undefined,
-    tirionTimeoutSec: Number.parseInt(readArgValue(args, "--tirion-timeout", "420"), 10),
+    tirionTimeoutSec: Number.parseInt(readArgValue(args, "--tirion-timeout", "600"), 10),
     ollamaBaseUrl: process.env.OLLAMA_BASE_URL ?? "http://127.0.0.1:11434/v1",
     ollamaModel: process.env.OLLAMA_MODEL ?? "qwen3:4b",
     sonarProjectKey: process.env.SONAR_PROJECT_KEY,

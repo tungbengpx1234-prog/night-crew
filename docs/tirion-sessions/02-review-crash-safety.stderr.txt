@@ -1,0 +1,5 @@
+tirion: session sess_738cebaa5141a799
+
+warning: --timeout elapsed; cancelling the run and finalizing the session
+error: interrupted by termination signal (SIGTERM)
+  next: continue it in the session with `tirion --resume sess_738cebaa5141a799`

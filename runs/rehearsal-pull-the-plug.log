@@ -1,0 +1,15 @@
+[2026-12-19 13:17:18 UTC+7 | 2026-12-19T06:17:18.800Z] [system] Started new Night Crew shift shift-2026-12-19T06-17-18-800Z targeting /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/target
+[2026-12-19 13:17:18 UTC+7 | 2026-12-19T06:17:18.839Z] [scout] Scanning /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/target (SonarQube Cloud + local ESLint)...
+[2026-12-19 13:17:19 UTC+7 | 2026-12-19T06:17:19.722Z] [scout] Found 5 file group(s): 0 from SonarQube, 5 from local scanner.
+[2026-12-19 13:17:19 UTC+7 | 2026-12-19T06:17:19.727Z] [planner] Prioritized 2 task(s): task-eslint-src-webhook-ts(60), task-eslint-src-currency-ts(55)
+[2026-12-19 13:17:19 UTC+7 | 2026-12-19T06:17:19.735Z] [fixer] Starting task-eslint-src-webhook-ts (attempt 1) on branch night-crew/fix-eslint-src-webhook-ts for src/webhook.ts
+[2026-12-19 13:23:20 UTC+7 | 2026-12-19T06:23:20.495Z] [fixer] Tirion finished task-eslint-src-webhook-ts: exit=143 session=sess_48343af727fb59db duration=361s changedFiles=0
+[2026-12-19 13:23:20 UTC+7 | 2026-12-19T06:23:20.511Z] [verifier] Rolling back task-eslint-src-webhook-ts: Tirion timed out after 360s
+[2026-12-19 13:23:20 UTC+7 | 2026-12-19T06:23:20.559Z] [fixer] Starting task-eslint-src-currency-ts (attempt 1) on branch night-crew/fix-eslint-src-currency-ts for src/currency.ts
+[2026-12-19 13:23:30 UTC+7 | 2026-12-19T06:23:30.955Z] [system] Cleaned 1 stale git worktree(s) left from prior run.
+[2026-12-19 13:23:30 UTC+7 | 2026-12-19T06:23:30.962Z] [system] RESUMED from checkpoint: shift=shift-2026-12-19T06-17-18-800Z completed=1 skipped=[task-eslint-src-webhook-ts] recovered_in_flight=[task-eslint-src-currency-ts] resuming=task-eslint-src-currency-ts
+[2026-12-19 13:23:30 UTC+7 | 2026-12-19T06:23:30.963Z] [system] Skipping already-finished task task-eslint-src-webhook-ts (state=failed_rolled_back)
+[2026-12-19 13:23:31 UTC+7 | 2026-12-19T06:23:31.041Z] [fixer] Starting task-eslint-src-currency-ts (attempt 2) on branch night-crew/fix-eslint-src-currency-ts for src/currency.ts
+[2026-12-19 13:29:32 UTC+7 | 2026-12-19T06:29:32.350Z] [fixer] Tirion finished task-eslint-src-currency-ts: exit=143 session=sess_a5f8a075132c9ce8 duration=361s changedFiles=0
+[2026-12-19 13:29:32 UTC+7 | 2026-12-19T06:29:32.370Z] [verifier] Rolling back task-eslint-src-currency-ts: Tirion timed out after 360s
+[2026-12-19 13:29:42 UTC+7 | 2026-12-19T06:29:42.362Z] [reporter] Morning report written: /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/runs-rehearsal/morning-report.md and /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/runs-rehearsal/morning-report.html (completed=0/2, failed=2, resumed=true)
