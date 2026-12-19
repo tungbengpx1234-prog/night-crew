@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+runs/*.db
+runs/*.db-wal
+runs/*.db-shm
+runs/*.lock
+runs/worktrees/
+.env
+.env.local
+*.log
+!runs/rehearsal-pull-the-plug.log
+!runs/night-shift.log
