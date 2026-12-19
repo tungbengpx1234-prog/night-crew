@@ -98,7 +98,7 @@ export async function inspectWorktreeDiff(worktreePath: string): Promise<{
     .split("\n")
     .map((l) => l.trim())
     .filter((l) => l.length > 0)
-    .map((l) => l.slice(3).trim());
+    .map((l) => l.slice(3).trim()).filter((f) => f !== "node_modules");
 
   if (changedFiles.length === 0) {
     return { hasChanges: false, changedFiles: [], statSummary: "", patchText: "" };
