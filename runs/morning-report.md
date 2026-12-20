@@ -1,15 +1,15 @@
 # Night Crew — Morning Report
 
 - **Shift ID**: `shift-2026-12-19T09-13-59-232Z`
-- **Generated**: 2026-12-20 03:27:57 UTC+7 | 2026-12-19T20:27:57.746Z
+- **Generated**: 2026-12-20 19:24:33 UTC+7 | 2026-12-20T12:24:33.122Z
 - **Target**: `/workspace/mui-2-bounty-pr/night-shift-agent/night-crew/target`
 - **Shift Status**: **COMPLETED** (resumes: 1)
-- **SonarQube Quality Gate**: **OFFLINE_SKIPPED**
+- **SonarQube Quality Gate**: **OK**
 - **Shift Log**: `/workspace/mui-2-bounty-pr/night-shift-agent/night-crew/runs/night-shift.log`
 
 ## Executive Summary
 
-The overnight maintenance shift for December 19, 2026 completed with 17 total tasks, including 16 that failed and were rolled back, and 1 that crashed and resumed. Sonar Gate was skipped due to an offline status.
+The overnight maintenance shift for December 19, 2026 completed with 17 total tasks, including 16 that failed and were rolled back, and 1 that crashed and resumed. Sonar Gate status is OK.
 
 ## Shift Metrics
 
@@ -21,6 +21,26 @@ The overnight maintenance shift for December 19, 2026 completed with 17 total ta
 | Remaining / Pending | 0 |
 | Total Execution Attempts | 18 |
 | Crash Recoveries (Resumes) | 1 |
+
+## Needs You This Morning
+
+Good morning. 1/5 file(s) fixed and verified overnight; 4 still need you.
+
+- [review] `src/currency.ts` — verified fix ready for your review (f2fbd7e); nothing was merged automatically.
+- [needs you] `src/invoice.ts` — 4 round(s), last result: Tirion timed out after 900s
+- [needs you] `src/report.ts` — 4 round(s), last result: Verification failed: lint (exit 1)
+- [needs you] `src/retry.ts` — 4 round(s), last result: Verification failed: lint (exit 1)
+- [needs you] `src/webhook.ts` — 4 round(s), last result: Verification failed: typecheck (exit 2), lint (exit 1)
+
+## Per-File Outcome
+
+| File | Outcome | Rounds | Attempts | Reference / Last Result |
+| --- | --- | ---: | ---: | --- |
+| `src/currency.ts` | FIXED & VERIFIED | 1 | 1 | `f2fbd7e` |
+| `src/invoice.ts` | NEEDS YOU | 4 | 5 | Tirion timed out after 900s |
+| `src/report.ts` | NEEDS YOU | 4 | 4 | Verification failed: lint (exit 1) |
+| `src/retry.ts` | NEEDS YOU | 4 | 4 | Verification failed: lint (exit 1) |
+| `src/webhook.ts` | NEEDS YOU | 4 | 4 | Verification failed: typecheck (exit 2), lint (exit 1) |
 
 ## Completed Fixes Awaiting Human Review
 

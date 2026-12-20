@@ -3,6 +3,83 @@ import { dirname } from "node:path";
 import { formatDualTimestamp } from "./logger.js";
 import type { MorningReportData, TaskRecord } from "./types.js";
 
+interface FileOutcome {
+  filePath: string;
+  status: "fixed" | "needs_you";
+  attempts: number;
+  rounds: number;
+  ref: string;
+  lastError: string;
+}
+
+/**
+ * Collapse per-attempt task rows into one outcome per file, which is what a reviewer
+ * actually cares about in the morning: which files are fixed and waiting for review,
+ * and which files still need a human.
+ */
+export function summarizeByFile(tasks: TaskRecord[]): FileOutcome[] {
+  const byFile = new Map<string, TaskRecord[]>();
+  for (const t of tasks) {
+    const list = byFile.get(t.filePath) ?? [];
+    list.push(t);
+    byFile.set(t.filePath, list);
+  }
+  const outcomes: FileOutcome[] = [];
+  for (const [filePath, list] of byFile.entries()) {
+    const done = list.find((t) => t.state === "completed" || t.state === "pr_opened");
+    const last = list[list.length - 1]!;
+    outcomes.push({
+      filePath,
+      status: done ? "fixed" : "needs_you",
+      attempts: list.reduce((sum, t) => sum + Math.max(1, t.attempts), 0),
+      rounds: list.length,
+      ref: done ? (done.prUrl ?? (done.commitSha ? done.commitSha.slice(0, 7) : done.branchName)) : "",
+      lastError: done ? "" : (last.errorMessage ?? "still pending"),
+    });
+  }
+  return outcomes.sort((a, b) => a.filePath.localeCompare(b.filePath));
+}
+
+/** Markdown for the "Needs You This Morning" handover plus the per-file outcome table. */
+function renderNeedsYouMarkdown(tasks: TaskRecord[], gate: string): string[] {
+  const lines: string[] = [];
+    const outcomes = summarizeByFile(tasks);
+    lines.push("## Needs You This Morning", "");
+    {
+      const fixed = outcomes.filter((o) => o.status === "fixed");
+      const open = outcomes.filter((o) => o.status === "needs_you");
+      lines.push(
+        `Good morning. ${fixed.length}/${outcomes.length} file(s) fixed and verified overnight; ${open.length} still need you.`,
+        "",
+      );
+      for (const o of fixed) {
+        lines.push(`- [review] \`${o.filePath}\` — verified fix ready for your review (${o.ref}); nothing was merged automatically.`);
+      }
+      for (const o of open) {
+        lines.push(`- [needs you] \`${o.filePath}\` — ${o.rounds} round(s), last result: ${o.lastError}`);
+      }
+      if (gate === "ERROR") {
+        lines.push("- [needs you] SonarQube Quality Gate is ERROR on the project.");
+      } else if (gate === "OFFLINE_SKIPPED") {
+        lines.push("- [note] SonarQube Quality Gate could not be read during this shift (OFFLINE_SKIPPED).");
+      }
+      lines.push("");
+    }
+    lines.push(
+      "## Per-File Outcome",
+      "",
+      "| File | Outcome | Rounds | Attempts | Reference / Last Result |",
+      "| --- | --- | ---: | ---: | --- |",
+    );
+    for (const o of outcomes) {
+      const label = o.status === "fixed" ? "FIXED & VERIFIED" : "NEEDS YOU";
+      lines.push(`| \`${o.filePath}\` | ${label} | ${o.rounds} | ${o.attempts} | ${o.status === "fixed" ? `\`${o.ref}\`` : o.lastError.replaceAll("|", "/")} |`);
+    }
+    lines.push("");
+
+  return lines;
+}
+
 function escapeHtml(text: string): string {
   return text
     .replaceAll("&", "&amp;")
@@ -52,9 +129,11 @@ export function renderMorningReportMarkdown(data: MorningReportData): string {
     `| Total Execution Attempts | ${totalAttempts} |`,
     `| Crash Recoveries (Resumes) | ${data.shift.resumedCount} |`,
     "",
-    "## Completed Fixes Awaiting Human Review",
-    "",
   ];
+
+  lines.push(...renderNeedsYouMarkdown(data.tasks, data.sonarGateStatus));
+
+  lines.push("## Completed Fixes Awaiting Human Review", "");
 
   if (completed.length === 0) {
     lines.push("_No completed fixes in this shift._", "");
@@ -154,6 +233,8 @@ export function renderMorningReportHtml(data: MorningReportData): string {
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; color:#c9d1d9; }
     a { color:var(--accent); text-decoration:none; }
     a:hover { text-decoration:underline; }
+    .needs { list-style:none; padding:0; margin:0 0 24px; }
+    .needs li { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:10px 14px; margin-bottom:8px; }
     .summary { background:var(--card); border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:8px; padding:16px; margin-bottom:24px; }
   </style>
 </head>
@@ -181,6 +262,19 @@ export function renderMorningReportHtml(data: MorningReportData): string {
       <div class="card"><div class="metric-label">Total Attempts</div><div class="metric-val">${totalAttempts}</div></div>
       <div class="card"><div class="metric-label">Crash Resumes</div><div class="metric-val">${data.shift.resumedCount}</div></div>
     </div>
+
+    <h2>Needs You This Morning</h2>
+    <ul class="needs">
+      ${summarizeByFile(data.tasks)
+        .map((o) =>
+          o.status === "fixed"
+            ? `<li><span class="badge ok">review</span> <code>${escapeHtml(o.filePath)}</code> — verified fix ready for your review (<code>${escapeHtml(o.ref)}</code>); nothing was merged automatically.</li>`
+            : `<li><span class="badge err">needs you</span> <code>${escapeHtml(o.filePath)}</code> — ${o.rounds} round(s), last result: ${escapeHtml(o.lastError)}</li>`,
+        )
+        .join("\n      ")}
+      ${data.sonarGateStatus === "OFFLINE_SKIPPED" ? '<li><span class="badge muted">note</span> SonarQube Quality Gate could not be read during this shift (OFFLINE_SKIPPED).</li>' : ""}
+      ${data.sonarGateStatus === "ERROR" ? '<li><span class="badge err">needs you</span> SonarQube Quality Gate is ERROR on the project.</li>' : ""}
+    </ul>
 
     <h2>Shift Task Ledger</h2>
     <table>

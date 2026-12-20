@@ -11,6 +11,10 @@ export interface TirionExecOptions {
   transcriptPath: string;
   instructionsFile?: string;
   timeoutSec: number;
+  /** Verifier feedback from a failed check in the same worktree (repair round). */
+  repairFeedback?: string;
+  /** Failure notes from earlier rolled-back attempts on the same finding (cross-cycle learning). */
+  priorFailureNotes?: string;
 }
 
 /**
@@ -20,6 +24,7 @@ export function buildTirionFixPrompt(
   targetRelPath: string,
   finding: Finding,
   currentFileContent?: string,
+  feedback?: { repairFeedback?: string; priorFailureNotes?: string },
 ): string {
   const fullRelFile = targetRelPath === "." ? finding.filePath : `${targetRelPath}/${finding.filePath}`;
   const fileLines = currentFileContent?.split("\n");
@@ -45,6 +50,22 @@ export function buildTirionFixPrompt(
       "```ts",
       currentFileContent.replace(/\n$/, ""),
       "```",
+    );
+  }
+
+  if (feedback?.priorFailureNotes) {
+    lines.push(
+      "",
+      "Earlier attempts on this file were rejected by the verifier. Do not repeat these mistakes:",
+      feedback.priorFailureNotes,
+    );
+  }
+
+  if (feedback?.repairFeedback) {
+    lines.push(
+      "",
+      "REPAIR ROUND: your previous edit is still in the file but the verifier rejected it. Fix exactly what these checks report:",
+      feedback.repairFeedback,
     );
   }
 
@@ -107,6 +128,7 @@ export async function runTirionFix(options: TirionExecOptions): Promise<TirionRu
     options.targetRelPath,
     options.finding,
     readFindingFileContent(options.worktreePath, options.targetRelPath, options.finding),
+    { repairFeedback: options.repairFeedback, priorFailureNotes: options.priorFailureNotes },
   );
   const args = ["--cd", options.worktreePath];
   // The prompt already carries the exact file content; steer the small model to write_file

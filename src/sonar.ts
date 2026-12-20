@@ -16,6 +16,15 @@ interface SonarApiIssue {
   message: string;
 }
 
+/** Remove trailing '/' characters without a backtracking-prone regular expression (Sonar S8786). */
+export function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
 function mapSonarSeverity(raw: string): FindingSeverity {
   const upper = raw.toUpperCase();
   if (upper === "BLOCKER") return "blocker";
@@ -46,7 +55,7 @@ export async function fetchSonarFindings(options: SonarClientOptions): Promise<F
   if (!options.projectKey) {
     return [];
   }
-  const baseUrl = (options.baseUrl ?? "https://sonarcloud.io").replace(/\/+$/, "");
+  const baseUrl = stripTrailingSlashes(options.baseUrl ?? "https://sonarcloud.io");
   const fetchFn = options.fetchImpl ?? fetch;
   const url = `${baseUrl}/api/issues/search?componentKeys=${encodeURIComponent(options.projectKey)}&resolved=false&ps=100`;
 
@@ -98,7 +107,7 @@ export async function fetchSonarQualityGate(
   if (!options.projectKey) {
     return "OFFLINE_SKIPPED";
   }
-  const baseUrl = (options.baseUrl ?? "https://sonarcloud.io").replace(/\/+$/, "");
+  const baseUrl = stripTrailingSlashes(options.baseUrl ?? "https://sonarcloud.io");
   const fetchFn = options.fetchImpl ?? fetch;
   const url = `${baseUrl}/api/qualitygates/project_status?projectKey=${encodeURIComponent(options.projectKey)}`;
 

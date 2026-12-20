@@ -106,6 +106,8 @@ export interface NightCrewConfig {
   tirionBin: string;
   tirionInstructionsFile?: string;
   tirionTimeoutSec: number;
+  /** Max verifier-feedback repair rounds per attempt (default 2). */
+  maxRepairRounds?: number;
   ollamaBaseUrl: string;
   ollamaModel: string;
   sonarProjectKey?: string;

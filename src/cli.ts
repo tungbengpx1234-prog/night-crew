@@ -36,9 +36,15 @@ function buildConfig(args: string[]): NightCrewConfig {
     tirionBin: resolveDefaultTirionBin(),
     tirionInstructionsFile: existsSync(instructionsCandidate) ? instructionsCandidate : undefined,
     tirionTimeoutSec: Number.parseInt(readArgValue(args, "--tirion-timeout", "600"), 10),
+    maxRepairRounds: Number.parseInt(readArgValue(args, "--repair-rounds", "2"), 10),
     ollamaBaseUrl: process.env.OLLAMA_BASE_URL ?? "http://127.0.0.1:11434/v1",
     ollamaModel: process.env.OLLAMA_MODEL ?? "qwen3:4b",
-    sonarProjectKey: process.env.SONAR_PROJECT_KEY,
+    // Public SonarQube Cloud project of this repo; the Web API is readable without a token,
+    // so the gate is checked by default instead of silently OFFLINE_SKIPPED.
+    sonarProjectKey:
+      process.env.SONAR_PROJECT_KEY === "off"
+        ? undefined
+        : (process.env.SONAR_PROJECT_KEY ?? "tungbengpx1234-prog_night-crew"),
     sonarToken: process.env.SONAR_TOKEN,
     sonarBaseUrl: process.env.SONAR_BASE_URL ?? "https://sonarcloud.io",
     openGithubPr: args.includes("--open-pr"),

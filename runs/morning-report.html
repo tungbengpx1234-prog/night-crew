@@ -25,6 +25,8 @@
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; color:#c9d1d9; }
     a { color:var(--accent); text-decoration:none; }
     a:hover { text-decoration:underline; }
+    .needs { list-style:none; padding:0; margin:0 0 24px; }
+    .needs li { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:10px 14px; margin-bottom:8px; }
     .summary { background:var(--card); border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:8px; padding:16px; margin-bottom:24px; }
   </style>
 </head>
@@ -33,15 +35,15 @@
     <header>
       <div>
         <h1>Night Crew — Morning Report</h1>
-        <div class="sub">Shift <code>shift-2026-12-19T09-13-59-232Z</code> &middot; Generated 2026-12-20 03:27:57 UTC+7 | 2026-12-19T20:27:57.746Z</div>
+        <div class="sub">Shift <code>shift-2026-12-19T09-13-59-232Z</code> &middot; Generated 2026-12-20 19:24:33 UTC+7 | 2026-12-20T12:24:33.122Z</div>
       </div>
       <div>
-        <span class="badge muted">SonarQube Gate: OFFLINE_SKIPPED</span>
+        <span class="badge ok">SonarQube Gate: OK</span>
       </div>
     </header>
 
     <div class="summary">
-      <strong>Executive Summary:</strong> The overnight maintenance shift for December 19, 2026 completed with 17 total tasks, including 16 that failed and were rolled back, and 1 that crashed and resumed. Sonar Gate was skipped due to an offline status.
+      <strong>Executive Summary:</strong> The overnight maintenance shift for December 19, 2026 completed with 17 total tasks, including 16 that failed and were rolled back, and 1 that crashed and resumed. Sonar Gate status is OK.
     </div>
 
     <div class="grid">
@@ -52,6 +54,17 @@
       <div class="card"><div class="metric-label">Total Attempts</div><div class="metric-val">18</div></div>
       <div class="card"><div class="metric-label">Crash Resumes</div><div class="metric-val">1</div></div>
     </div>
+
+    <h2>Needs You This Morning</h2>
+    <ul class="needs">
+      <li><span class="badge ok">review</span> <code>src/currency.ts</code> — verified fix ready for your review (<code>f2fbd7e</code>); nothing was merged automatically.</li>
+      <li><span class="badge err">needs you</span> <code>src/invoice.ts</code> — 4 round(s), last result: Tirion timed out after 900s</li>
+      <li><span class="badge err">needs you</span> <code>src/report.ts</code> — 4 round(s), last result: Verification failed: lint (exit 1)</li>
+      <li><span class="badge err">needs you</span> <code>src/retry.ts</code> — 4 round(s), last result: Verification failed: lint (exit 1)</li>
+      <li><span class="badge err">needs you</span> <code>src/webhook.ts</code> — 4 round(s), last result: Verification failed: typecheck (exit 2), lint (exit 1)</li>
+      
+      
+    </ul>
 
     <h2>Shift Task Ledger</h2>
     <table>

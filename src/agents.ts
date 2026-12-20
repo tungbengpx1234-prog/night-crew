@@ -14,6 +14,7 @@ import {
 import { runAgent } from "@future-agi/omega-sdk";
 import { relative, resolve } from "node:path";
 import type { ShiftLogger } from "./logger.js";
+import { describeVerificationFailure, loadFailureNotes, recordFailureNote } from "./feedback.js";
 import { publishVerifiedFix } from "./pr.js";
 import { scanTargetLocally, scoreFinding } from "./scanner.js";
 import { fetchSonarFindings } from "./sonar.js";
@@ -34,6 +35,109 @@ import {
   inspectWorktreeDiff,
   removeFixWorktree,
 } from "./worktree.js";
+
+interface RepairContext {
+  config: NightCrewConfig;
+  task: PlannedTask;
+  attempt: number;
+  logger: ShiftLogger;
+  runTirion: typeof runTirionFix;
+  verifyFix: typeof verifyWorktreeFix;
+  worktreePath: string;
+  targetRelPath: string;
+}
+
+/**
+ * Verifier -> Tirion repair loop: instead of discarding a near-miss edit, hand the exact
+ * failing check output back to Tirion inside the same worktree and re-verify.
+ */
+async function repairUntilVerified(
+  ctx: RepairContext,
+  initial: VerificationResult,
+): Promise<{ verification: VerificationResult; repairRounds: number }> {
+  let verification = initial;
+  let repairRounds = 0;
+  const maxRepairs = Math.max(0, ctx.config.maxRepairRounds ?? 2);
+  while (!verification.passed && repairRounds < maxRepairs) {
+    repairRounds += 1;
+    ctx.logger.log(
+      "verifier",
+      `Repair round ${repairRounds}/${maxRepairs} for ${ctx.task.id}: sending failed check output back to Tirion.`,
+    );
+    const repairResult = await ctx.runTirion({
+      tirionBin: ctx.config.tirionBin,
+      worktreePath: ctx.worktreePath,
+      targetRelPath: ctx.targetRelPath,
+      finding: ctx.task.finding,
+      transcriptPath: resolve(
+        ctx.config.runDir,
+        "tirion",
+        `${ctx.task.id}-attempt${ctx.attempt}-repair${repairRounds}.jsonl`,
+      ),
+      instructionsFile: ctx.config.tirionInstructionsFile,
+      timeoutSec: ctx.config.tirionTimeoutSec,
+      repairFeedback: describeVerificationFailure(verification),
+      priorFailureNotes: loadFailureNotes(ctx.config.runDir, ctx.task.finding.id),
+    });
+    ctx.logger.log(
+      "fixer",
+      `Tirion repair ${repairRounds} for ${ctx.task.id}: exit=${repairResult.exitCode} session=${repairResult.sessionId ?? "n/a"} duration=${Math.round(repairResult.durationMs / 1000)}s`,
+    );
+    if (repairResult.timedOut || repairResult.exitCode !== 0) {
+      break;
+    }
+    verification = await ctx.verifyFix({
+      worktreePath: ctx.worktreePath,
+      targetRelPath: ctx.targetRelPath,
+      fixedFilePath: ctx.task.filePath,
+      sonar: {
+        projectKey: ctx.config.sonarProjectKey,
+        token: ctx.config.sonarToken,
+        baseUrl: ctx.config.sonarBaseUrl,
+      },
+    });
+    ctx.logger.log(
+      "verifier",
+      `Checks for ${ctx.task.id} after repair ${repairRounds}: ${verification.checks
+        .map((c) => `${c.name}=${c.passed ? "PASS" : "FAIL"}`)
+        .join(" ")} sonar=${verification.sonarGateStatus}`,
+    );
+  }
+  return { verification, repairRounds };
+}
+
+/** Keep SonarQube findings inside the target dir and make their paths relative to it. */
+export function scopeSonarFindingsToTarget(findings: Finding[], targetPrefix: string): Finding[] {
+  if (!targetPrefix || targetPrefix === ".") return findings;
+  const prefix = `${targetPrefix.replaceAll("\\", "/")}/`;
+  return findings
+    .filter((f) => f.filePath.replaceAll("\\", "/").startsWith(prefix))
+    .map((f) => ({ ...f, filePath: f.filePath.replaceAll("\\", "/").slice(prefix.length) }));
+}
+
+/** Merge findings that point at the same file (e.g. SonarQube + ESLint) into one task. */
+export function mergeFindingsByFile(findings: Finding[]): Finding[] {
+  const byFile = new Map<string, Finding>();
+  for (const f of findings) {
+    const existing = byFile.get(f.filePath);
+    if (!existing) {
+      byFile.set(f.filePath, { ...f, details: [...f.details] });
+      continue;
+    }
+    const seen = new Set(existing.details.map((d) => `${d.line}|${d.ruleId}|${d.message}`));
+    for (const d of f.details) {
+      const key = `${d.line}|${d.ruleId}|${d.message}`;
+      if (!seen.has(key)) {
+        existing.details.push(d);
+        seen.add(key);
+      }
+    }
+    if (existing.source !== f.source) {
+      existing.summary = `${existing.details.length} issue(s) in ${f.filePath} (${existing.source} + ${f.source})`;
+    }
+  }
+  return [...byFile.values()];
+}
 
 export interface CrewDeps {
   scanLocal?: typeof scanTargetLocally;
@@ -91,10 +195,20 @@ export async function runScoutAndPlanWorkflow(options: {
         }),
         scanLocal(targetDir),
       ]);
-      const merged = [...sonarFindings, ...localFindings];
+      // SonarQube reports paths relative to the repository root; keep only issues that live
+      // inside the target directory and rewrite them relative to it, so the Fixer edits the right file.
+      const targetPrefix = relative(resolve(config.repoRoot), resolve(config.targetDir));
+      const scopedSonar = scopeSonarFindingsToTarget(sonarFindings, targetPrefix);
+      if (sonarFindings.length !== scopedSonar.length) {
+        logger.log(
+          "scout",
+          `Ignored ${sonarFindings.length - scopedSonar.length} SonarQube file group(s) outside target ${targetPrefix || "."}/ (Night Crew's own sources).`,
+        );
+      }
+      const merged = mergeFindingsByFile([...scopedSonar, ...localFindings]);
       logger.log(
         "scout",
-        `Found ${merged.length} file group(s): ${sonarFindings.length} from SonarQube, ${localFindings.length} from local scanner.`,
+        `Found ${merged.length} file group(s): ${scopedSonar.length} from SonarQube (in target), ${localFindings.length} from local scanner.`,
       );
       return { findingsJson: JSON.stringify(merged) };
     },
@@ -207,6 +321,10 @@ export async function runFixAndVerifyWorkflow(options: {
       createdWorktreePath = wt.worktreePath;
 
       const transcriptPath = resolve(config.runDir, "tirion", `${task.id}-attempt${attempt}.jsonl`);
+      const priorFailureNotes = loadFailureNotes(config.runDir, task.finding.id);
+      if (priorFailureNotes) {
+        logger.log("fixer", `Handing ${task.id} the verifier feedback from earlier rejected attempt(s) on ${task.filePath}.`);
+      }
       const tirionResult: TirionRunResult = await runTirion({
         tirionBin: config.tirionBin,
         worktreePath: wt.worktreePath,
@@ -215,6 +333,7 @@ export async function runFixAndVerifyWorkflow(options: {
         transcriptPath,
         instructionsFile: config.tirionInstructionsFile,
         timeoutSec: config.tirionTimeoutSec,
+        priorFailureNotes,
       });
 
       const diff = await inspectWorktreeDiff(wt.worktreePath);
@@ -273,7 +392,7 @@ export async function runFixAndVerifyWorkflow(options: {
       }
 
       logger.log("verifier", `Running test + typecheck + lint + Sonar gate in worktree for ${task.id}...`);
-      const verification: VerificationResult = await verifyFix({
+      let verification: VerificationResult = await verifyFix({
         worktreePath: input.worktreePath,
         targetRelPath,
         fixedFilePath: task.filePath,
@@ -292,11 +411,28 @@ export async function runFixAndVerifyWorkflow(options: {
         `Checks for ${task.id}: ${summaryStr} sonar=${verification.sonarGateStatus}`,
       );
 
+      const repaired = await repairUntilVerified(
+        {
+          config,
+          task,
+          attempt,
+          logger,
+          runTirion,
+          verifyFix,
+          worktreePath: input.worktreePath,
+          targetRelPath,
+        },
+        verification,
+      );
+      verification = repaired.verification;
+      const repairRounds = repaired.repairRounds;
+
       if (!verification.passed) {
         const failedNames = verification.checks
           .filter((c) => !c.passed)
           .map((c) => `${c.name} (exit ${c.exitCode})`);
-        const reason = `Verification failed: ${failedNames.join(", ") || "Sonar gate ERROR"}`;
+        const reason = `Verification failed: ${failedNames.join(", ") || "Sonar gate ERROR"}${repairRounds > 0 ? ` (after ${repairRounds} Tirion repair round(s))` : ""}`;
+        recordFailureNote(config.runDir, task.finding.id, `${reason}\n${describeVerificationFailure(verification)}`);
         logger.log("verifier", `Rolling back ${task.id}: ${reason}`);
         return {
           outcomeJson: JSON.stringify({
@@ -310,6 +446,9 @@ export async function runFixAndVerifyWorkflow(options: {
         };
       }
 
+      if (repairRounds > 0) {
+        logger.log("verifier", `${task.id} passed verification after ${repairRounds} Tirion repair round(s).`);
+      }
       const patchOutPath = resolve(config.runDir, "patches", `${task.id}.patch`);
       const commitMsg = `fix(night-crew): resolve ${task.finding.details.length} issue(s) in ${task.filePath}`;
       const { commitSha, patchPath } = await commitWorktreeFix(

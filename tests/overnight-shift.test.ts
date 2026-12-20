@@ -112,7 +112,7 @@ describe("Overnight unattended shift window", () => {
     const runDir = join(repoDir, "runs");
     const counter = { n: 0 };
     const orch = new NightShiftOrchestrator(
-      makeConfig(repoDir, runDir, 3 / 3600),
+      { ...makeConfig(repoDir, runDir, 3 / 3600), maxRepairRounds: 0 },
       {
         scanLocal: async () => [findingA],
         fetchSonar: async () => [],
