@@ -120,6 +120,18 @@ In accordance with the Night Shift hackathon rules, here is the honest list of t
 
 ---
 
+## AI Tools Used Besides Tirion
+
+Required disclosure for the WeMakeDevs Night Shift submission form. Besides Tirion, the following AI tools were used:
+
+| AI tool | How it was used |
+| --- | --- |
+| **Ollama** with **`qwen3:4b`**, served as the custom **`night-crew-qwen3`** model (Modelfile `FROM qwen3:4b`, `num_ctx 16384`, `num_predict 2048`) | Local, **$0** LLM inference. Tirion is configured to use `night-crew-qwen3`, and the Omega-driven Reporter agent calls Ollama locally. No paid LLM API keys were used. |
+| **`edge-tts`** with voice **`en-US-AndrewMultilingualNeural`** | Spoken voiceover narration for the 2m 38s demo video. |
+| **AI assistant support** | Architecture planning, verification/review of fixes and run artifacts, and documentation (README, reports). All run results in this README and in `runs/` come from the actual shift logs and were not rewritten by any AI tool. |
+
+---
+
 ## Hackathon Artifacts & Links
 
 - **Public Repository**: https://github.com/tungbengpx1234-prog/night-crew
@@ -130,7 +142,9 @@ In accordance with the Night Shift hackathon rules, here is the honest list of t
   - Shift `shift-2026-12-19T09-13-59-232Z` ran from **19 Dec 2026 16:13:59 (UTC+7)** to **20 Dec 2026 03:27:57 (UTC+7)** and finished with status **COMPLETED** after 3 overnight watch cycles.
   - It was **not one uninterrupted run**. The machine ran out of memory twice on 19 Dec (about 16:34 and about 20:58 UTC+7) and the shift was resumed afterwards. The log records the first recovery at 16:50:18 (UTC+7) as `RESUMED from checkpoint` (morning report: resumes = 1). The second interruption shows up as a stall in the Tirion transcript for `src/webhook.ts` (attempt r4), with no Tirion activity from 19:40 to 22:37 (UTC+7); the Night Crew process itself kept running and did not log a second resume.
   - Honest results: **1 fix verified and committed** (`src/currency.ts`, commit `f2fbd7e` on local branch `night-crew/fix-eslint-src-currency-ts`, test + typecheck + lint PASS), **16 attempts rolled back** (mostly lint failures; `src/webhook.ts` also failed typecheck; `invoice.ts` r4 ended with Tirion timing out), out of 17 tasks over 18 attempts.
-- **Demo Video (<=3 min)**: _Pending Phase 4 recording_
+- **Demo Video (<=3 min)**: [Night Crew — Overnight Maintenance Agent (Sonar Tirion + Future AGI Omega) (YouTube, 2m 38s, spoken voiceover)](https://youtu.be/WN4_RnXOyKg)
+
+[![Night Crew demo video (2m 38s)](https://img.youtube.com/vi/WN4_RnXOyKg/hqdefault.jpg)](https://youtu.be/WN4_RnXOyKg)
 
 ## License
 
