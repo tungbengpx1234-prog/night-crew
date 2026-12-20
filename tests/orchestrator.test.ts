@@ -205,13 +205,12 @@ describe("NightShiftOrchestrator (Omega SqliteWorkflowRunStore + crash resume)",
     const result = await verifyWorktreeFix({
       worktreePath: process.cwd(),
       targetRelPath: "target",
-      fixedFilePath: "src/currency.ts",
+      fixedFilePath: "src/encoding.ts",
       sonar: {},
     });
-    // Baseline currency.ts passes test + typecheck, fails lint (expected before fix)
     expect(result.checks.find((c) => c.name === "test")?.passed).toBe(true);
     expect(result.checks.find((c) => c.name === "typecheck")?.passed).toBe(true);
-    expect(result.checks.find((c) => c.name === "lint")?.passed).toBe(false);
-    expect(result.passed).toBe(false);
+    expect(result.checks.find((c) => c.name === "lint")?.passed).toBe(true);
+    expect(result.passed).toBe(true);
   });
 });

@@ -12,3 +12,5 @@ runs/worktrees/
 !runs/rehearsal-pull-the-plug.log
 !runs/night-shift.log
 runs/shift-window.json
+target/node_modules
+target/coverage

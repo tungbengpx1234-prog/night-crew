@@ -29,17 +29,25 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Link target dependencies
+        run: ln -sfn ../node_modules target/node_modules
+
       - name: Lint
         run: npm run lint
 
       - name: Typecheck
-        run: npm run typecheck
+        run: |
+          npm run typecheck
+          npm --prefix target run typecheck
 
       - name: Build
         run: npm run build
 
-      - name: Test with coverage
-        run: npm run test:coverage
+      - name: Test with coverage (night-crew + target)
+        run: |
+          npm run test:coverage
+          npm --prefix target run test:coverage
+          sed 's|^SF:|SF:target/|' target/coverage/lcov.info > coverage/target-lcov.info
 
       - name: SonarQube Cloud Scan
         if: ${{ env.SONAR_TOKEN != '' }}
