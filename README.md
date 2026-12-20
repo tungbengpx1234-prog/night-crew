@@ -170,9 +170,10 @@ Required disclosure for the WeMakeDevs Night Shift submission form. Besides Tiri
   - Shift `shift-2026-12-19T09-13-59-232Z` ran from **19 Dec 2026 16:13:59 (UTC+7)** to **20 Dec 2026 03:27:57 (UTC+7)** and finished with status **COMPLETED** after 3 overnight watch cycles.
   - It was **not one uninterrupted run**. The machine ran out of memory twice on 19 Dec (about 16:34 and about 20:58 UTC+7) and the shift was resumed afterwards. The log records the first recovery at 16:50:18 (UTC+7) as `RESUMED from checkpoint` (morning report: resumes = 1). The second interruption shows up as a stall in the Tirion transcript for `src/webhook.ts` (attempt r4), with no Tirion activity from 19:40 to 22:37 (UTC+7); the Night Crew process itself kept running and did not log a second resume.
   - Honest results: **1 fix verified and committed** (`src/currency.ts`, commit `f2fbd7e` on local branch `night-crew/fix-eslint-src-currency-ts`, test + typecheck + lint PASS), **16 attempts rolled back** (mostly lint failures; `src/webhook.ts` also failed typecheck; `invoice.ts` r4 ended with Tirion timing out), out of 17 tasks over 18 attempts.
-- **Demo Video (<=3 min)**: [Night Crew — Overnight Maintenance Agent (Sonar Tirion + Future AGI Omega) (YouTube)](https://youtu.be/kKo5vUBE4FE)
+- **Demo Video v3 (<=3 min, ElevenLabs voiceover, 2m13s)**: [Night Crew v3 — Real OSS Codebase, Live SonarQube Cloud PR Gate, SIGKILL Recovery (YouTube)](https://youtu.be/QNsSh4v4GWQ)
+- **Previous Demo Video v2**: [YouTube](https://youtu.be/kKo5vUBE4FE)
 
-[![Night Crew demo video](https://img.youtube.com/vi/WN4_RnXOyKg/hqdefault.jpg)](https://youtu.be/kKo5vUBE4FE)
+[![Night Crew demo video v3](https://img.youtube.com/vi/QNsSh4v4GWQ/hqdefault.jpg)](https://youtu.be/QNsSh4v4GWQ)
 
 ## License
 
