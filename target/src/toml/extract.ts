@@ -205,7 +205,7 @@ function parseNumber(
 	if (hasUnderscores) str = str.replaceAll('_', '') // perf: replaceAll 1.25x faster than replace with a regex
 
 	return state > 1
-		? parseFloat(str)
+		? Number.parseFloat(str)
 		: parseInteger(ctx, str, 10, startPtr)
 }
 
