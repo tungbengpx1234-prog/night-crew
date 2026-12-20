@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { freemem } from "node:os";
 import { join, relative, resolve } from "node:path";
 import {
   type CrewDeps,
@@ -6,10 +7,11 @@ import {
   runFixAndVerifyWorkflow,
   runScoutAndPlanWorkflow,
 } from "./agents.js";
+import { CostGuard } from "./cost.js";
 import { acquireShiftLock, ShiftLedger } from "./ledger.js";
 import { ShiftLogger } from "./logger.js";
 import { writeMorningReports } from "./report.js";
-import { fetchSonarQualityGate } from "./sonar.js";
+import { fetchSonarFileIssueCount, fetchSonarQualityGate } from "./sonar.js";
 import type { Finding, NightCrewConfig, PlannedTask, ShiftRecord, TaskRecord } from "./types.js";
 import { verifyWorktreeFix } from "./verifier.js";
 import { cleanupStaleWorktrees } from "./worktree.js";
@@ -102,9 +104,24 @@ export class NightShiftOrchestrator {
     const ledger = new ShiftLedger(this.ledgerDbPath);
 
     try {
+      // On resume, preserve worktrees belonging to interrupted tasks so Omega's
+      // SqliteWorkflowRunStore tool journal can skip a completed Fixer step directly into Verifier.
+      const preserveWorktrees = new Set<string>();
+      if (mode === "resume" && existsSync(this.omegaDbPath)) {
+        const latest = ledger.getLatestShift();
+        if (latest && latest.status !== "completed") {
+          for (const t of ledger.listTasks(latest.id)) {
+            if (t.state === "verified") {
+              preserveWorktrees.add(t.id);
+            }
+          }
+        }
+      }
+
       const cleaned = await cleanupStaleWorktrees(
         this.config.repoRoot,
         resolve(this.config.runDir, "worktrees"),
+        preserveWorktrees,
       );
       if (cleaned > 0) {
         this.logger.log("system", `Cleaned ${cleaned} stale git worktree(s) left from prior run.`);
@@ -127,11 +144,14 @@ export class NightShiftOrchestrator {
         );
       }
 
-      await this.executePendingTasks(shift.id, ledger);
-
-      // Continuous overnight mode (e.g., 6+ hours unattended): keep doing real work until the deadline.
-      if (deadlineMs > 0) {
-        await this.runOvernightWatchLoop(shift.id, ledger, deadlineMs);
+      const paceMs = Math.max(0, (this.config.paceMinutes ?? 0) * 60 * 1000);
+      if (paceMs > 0 && deadlineMs > 0) {
+        await this.executePacedOvernightShift(shift.id, ledger, deadlineMs, paceMs);
+      } else {
+        await this.executePendingTasks(shift.id, ledger);
+        if (deadlineMs > 0) {
+          await this.runOvernightWatchLoop(shift.id, ledger, deadlineMs);
+        }
       }
 
       const finalShift = ledger.completeShift(shift.id, "completed");
@@ -200,7 +220,12 @@ export class NightShiftOrchestrator {
         const recovered = ledger.recoverInterruptedTasks(shift.id);
         const tasks = ledger.listTasks(shift.id);
         const completedIds = tasks
-          .filter((t) => t.state === "completed" || t.state === "pr_opened" || t.state === "failed_rolled_back")
+          .filter(
+            (t) =>
+              t.state === "completed" ||
+              t.state === "pr_opened" ||
+              t.state === "failed_rolled_back",
+          )
           .map((t) => t.id);
         const nextPending = tasks.find((t) => t.state === "pending");
 
@@ -214,7 +239,10 @@ export class NightShiftOrchestrator {
 
     const shiftId = makeShiftId();
     const shift = ledger.createShift(shiftId, this.config.targetDir);
-    this.logger.log("system", `Started new Night Crew shift ${shift.id} targeting ${this.config.targetDir}`);
+    this.logger.log(
+      "system",
+      `Started new Night Crew shift ${shift.id} targeting ${this.config.targetDir}`,
+    );
 
     const planned = await runScoutAndPlanWorkflow({
       config: this.config,
@@ -227,6 +255,40 @@ export class NightShiftOrchestrator {
     return { shift, resumed: false };
   }
 
+  private async executeSingleTask(
+    shiftId: string,
+    ledger: ShiftLedger,
+    taskRecord: TaskRecord,
+  ): Promise<void> {
+    const fixingRecord = ledger.transitionTask(taskRecord.id, "fixing", { incrementAttempt: true });
+    const planned = taskRecordToPlanned(fixingRecord);
+
+    const outcome = await runFixAndVerifyWorkflow({
+      config: this.config,
+      shiftId,
+      task: planned,
+      attempt: fixingRecord.attempts,
+      omegaDbPath: this.omegaDbPath,
+      logger: this.logger,
+      deps: this.deps,
+    });
+
+    if (outcome.status === "completed") {
+      const finalState = outcome.prUrl ? "pr_opened" : "completed";
+      ledger.transitionTask(taskRecord.id, finalState, {
+        diffSummary: outcome.diffSummary,
+        commitSha: outcome.commitSha,
+        prUrl: outcome.prUrl,
+        errorMessage: null,
+      });
+    } else {
+      ledger.transitionTask(taskRecord.id, "failed_rolled_back", {
+        diffSummary: outcome.diffSummary,
+        errorMessage: outcome.errorMessage,
+      });
+    }
+  }
+
   private async executePendingTasks(shiftId: string, ledger: ShiftLedger): Promise<void> {
     const tasks = ledger.listTasks(shiftId);
     for (const taskRecord of tasks) {
@@ -235,38 +297,75 @@ export class NightShiftOrchestrator {
         taskRecord.state === "pr_opened" ||
         taskRecord.state === "failed_rolled_back"
       ) {
-        this.logger.log("system", `Skipping already-finished task ${taskRecord.id} (state=${taskRecord.state})`);
+        this.logger.log(
+          "system",
+          `Skipping already-finished task ${taskRecord.id} (state=${taskRecord.state})`,
+        );
         continue;
       }
+      await this.executeSingleTask(shiftId, ledger, taskRecord);
+    }
+  }
 
-      const fixingRecord = ledger.transitionTask(taskRecord.id, "fixing", { incrementAttempt: true });
-      const planned = taskRecordToPlanned(fixingRecord);
+  /**
+   * Paced continuous overnight shift: executes 1 pending task per pacing slot across the
+   * 6+ hour window, logging live SonarQube Cloud main-branch gate, open issue count,
+   * free RAM, and cumulative API spend on every heartbeat.
+   */
+  private async executePacedOvernightShift(
+    shiftId: string,
+    ledger: ShiftLedger,
+    deadlineMs: number,
+    paceMs: number,
+  ): Promise<void> {
+    let slot = 0;
+    const sonarOpts = {
+      projectKey: this.config.sonarProjectKey,
+      token: this.config.sonarToken,
+      baseUrl: this.config.sonarBaseUrl,
+    };
 
-      const outcome = await runFixAndVerifyWorkflow({
-        config: this.config,
-        shiftId,
-        task: planned,
-        attempt: fixingRecord.attempts,
-        omegaDbPath: this.omegaDbPath,
-        logger: this.logger,
-        deps: this.deps,
-      });
+    while (Date.now() < deadlineMs) {
+      slot += 1;
+      const slotStart = Date.now();
+      const tasks = ledger.listTasks(shiftId);
+      const nextPending = tasks.find((t) => t.state === "pending");
+      const costSummary = new CostGuard(this.config.runDir, this.config.maxBudgetUsd ?? 1.4).getSummary();
+      const freeMb = Math.round(freemem() / (1024 * 1024));
+      const remainingMin = Math.max(0, Math.round((deadlineMs - Date.now()) / 60000));
 
-      if (outcome.status === "completed") {
-        const finalState = outcome.prUrl ? "pr_opened" : "completed";
-        ledger.transitionTask(taskRecord.id, finalState, {
-          diffSummary: outcome.diffSummary,
-          commitSha: outcome.commitSha,
-          prUrl: outcome.prUrl,
-          errorMessage: null,
-        });
+      const [sonarGate, openIssues] = await Promise.all([
+        fetchSonarQualityGate(sonarOpts),
+        (this.deps?.fetchSonarIssueCount ?? fetchSonarFileIssueCount)(sonarOpts),
+      ]);
+
+      this.logger.log(
+        "watch",
+        `Paced shift slot #${slot}: free_ram=${freeMb}MB spend=$${costSummary.totalCostUsd.toFixed(4)}/$${costSummary.maxBudgetUsd.toFixed(2)} sonar_main=${sonarGate} open_issues=${openIssues ?? "n/a"} pending=${tasks.filter((t) => t.state === "pending").length} remaining=${remainingMin}m`,
+      );
+
+      if (nextPending) {
+        await this.executeSingleTask(shiftId, ledger, nextPending);
+        await this.writeInterimReport(shiftId, ledger, `slot ${slot}`);
       } else {
-        ledger.transitionTask(taskRecord.id, "failed_rolled_back", {
-          diffSummary: outcome.diffSummary,
-          errorMessage: outcome.errorMessage,
-        });
+        await this.auditTargetHealth(slot);
+        await this.writeInterimReport(shiftId, ledger, `audit ${slot}`);
+      }
+
+      const elapsed = Date.now() - slotStart;
+      const targetSleep = Math.max(0, paceMs - elapsed);
+      const remainingMs = deadlineMs - Date.now();
+      if (remainingMs <= 0) break;
+      const sleepForMs = Math.min(targetSleep > 0 ? targetSleep : this.config.pollIntervalSec * 1000, remainingMs);
+      if (sleepForMs > 0) {
+        this.logger.log(
+          "watch",
+          `Slot #${slot} complete; sleeping ${Math.round(sleepForMs / 1000)}s until next scheduled slot.`,
+        );
+        await sleepMs(sleepForMs);
       }
     }
+    this.logger.log("watch", `Paced shift window reached its deadline after ${slot} slot(s).`);
   }
 
   /**
@@ -294,13 +393,20 @@ export class NightShiftOrchestrator {
       useModel: false,
     });
     writeMorningReports(
-      { shift, tasks, sonarGateStatus: sonarGate, executiveSummary, logFilePath: this.logFilePath, generatedAt: new Date() },
+      {
+        shift,
+        tasks,
+        sonarGateStatus: sonarGate,
+        executiveSummary,
+        logFilePath: this.logFilePath,
+        generatedAt: new Date(),
+      },
       this.markdownReportPath,
       this.htmlReportPath,
     );
     this.logger.log(
       "reporter",
-      `Interim morning report updated (${label}): completed=${completedCount}/${tasks.length}, failed=${failedCount}.`,
+      `Interim morning report updated (${label}): completed=${completedCount}/${tasks.length}, failed=${failedCount}`,
     );
   }
 
@@ -353,11 +459,6 @@ export class NightShiftOrchestrator {
         deps: this.deps,
       });
 
-      // Decide real work for this cycle:
-      //  - finding already fixed & verified in this shift  -> skip
-      //  - finding still pending / in flight               -> execute as-is
-      //  - finding previously failed & rolled back          -> queue a fresh retry task for this cycle
-      //  - brand-new finding                                -> queue it
       const existing = ledger.listTasks(shiftId);
       const toQueue: PlannedTask[] = [];
       let resolved = 0;
@@ -389,8 +490,9 @@ export class NightShiftOrchestrator {
       const pending = ledger.listTasks(shiftId).filter((t) => t.state === "pending").length;
       this.logger.log(
         "watch",
-        `Cycle #${cycle} plan: ${freshPlanned.length} finding group(s) scanned, ${resolved} already fixed & verified, ${toQueue.length} queued (new or retry), ${pending} pending.`,
+        `Cycle #${cycle} plan: ${freshPlanned.length} finding(s) scanned, ${resolved} already fixed & verified, ${toQueue.length} queued (new or retry), ${pending} pending.`,
       );
+
       if (pending > 0) {
         await this.executePendingTasks(shiftId, ledger);
       }
@@ -418,38 +520,47 @@ export class NightShiftOrchestrator {
   }
 
   async regenerateReport(): Promise<{ markdownPath: string; htmlPath: string }> {
-    const { shift, tasks } = this.getStatus();
-    if (!shift) {
-      throw new Error(`No shift found in ${this.ledgerDbPath}`);
-    }
-    const sonarGate = await fetchSonarQualityGate({
-      projectKey: this.config.sonarProjectKey,
-      token: this.config.sonarToken,
-      baseUrl: this.config.sonarBaseUrl,
-    });
-    const completedCount = tasks.filter((t) => t.state === "completed" || t.state === "pr_opened").length;
-    const failedCount = tasks.filter((t) => t.state === "failed_rolled_back").length;
-    const executiveSummary = await generateExecutiveSummaryWithOmega({
-      config: this.config,
-      shiftId: shift.id,
-      completedCount,
-      failedCount,
-      totalCount: tasks.length,
-      resumedCount: shift.resumedCount,
-      sonarGateStatus: sonarGate,
-      useModel: this.options?.useReporterModel,
-    });
-    return writeMorningReports(
-      {
-        shift,
-        tasks,
+    const ledger = new ShiftLedger(this.ledgerDbPath);
+    try {
+      const shift = ledger.getLatestShift();
+      if (!shift) {
+        throw new Error(`No shift found in ledger at ${this.ledgerDbPath}`);
+      }
+      const tasks = ledger.listTasks(shift.id);
+      const sonarGate = await fetchSonarQualityGate({
+        projectKey: this.config.sonarProjectKey,
+        token: this.config.sonarToken,
+        baseUrl: this.config.sonarBaseUrl,
+      });
+      const completedCount = tasks.filter(
+        (t) => t.state === "completed" || t.state === "pr_opened",
+      ).length;
+      const failedCount = tasks.filter((t) => t.state === "failed_rolled_back").length;
+      const executiveSummary = await generateExecutiveSummaryWithOmega({
+        config: this.config,
+        shiftId: shift.id,
+        completedCount,
+        failedCount,
+        totalCount: tasks.length,
+        resumedCount: shift.resumedCount,
         sonarGateStatus: sonarGate,
-        executiveSummary,
-        logFilePath: this.logFilePath,
-        generatedAt: new Date(),
-      },
-      this.markdownReportPath,
-      this.htmlReportPath,
-    );
+        useModel: this.options?.useReporterModel,
+      });
+      writeMorningReports(
+        {
+          shift,
+          tasks,
+          sonarGateStatus: sonarGate,
+          executiveSummary,
+          logFilePath: this.logFilePath,
+          generatedAt: new Date(),
+        },
+        this.markdownReportPath,
+        this.htmlReportPath,
+      );
+      return { markdownPath: this.markdownReportPath, htmlPath: this.htmlReportPath };
+    } finally {
+      ledger.close();
+    }
   }
 }

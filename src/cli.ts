@@ -6,7 +6,7 @@ import type { NightCrewConfig } from "./types.js";
 
 function readArgValue(args: string[], flag: string, fallback: string): string {
   const idx = args.indexOf(flag);
-  if (idx >= 0 && args[idx + 1]) {
+  if (idx >= 0 && args[idx + 1] && !args[idx + 1]!.startsWith("--")) {
     return args[idx + 1]!;
   }
   return fallback;
@@ -24,7 +24,7 @@ function resolveDefaultTirionBin(): string {
 }
 
 function buildConfig(args: string[]): NightCrewConfig {
-  const repoRoot = resolve(readArgValue(args, "--repo-root", process.cwd()));
+  const repoRoot = resolve(readArgValue(args, "--repo", process.cwd()));
   const targetDir = resolve(repoRoot, readArgValue(args, "--target", "target"));
   const runDir = resolve(repoRoot, readArgValue(args, "--run-dir", "runs"));
   const instructionsCandidate = resolve(repoRoot, "docs/tirion-instructions.md");
@@ -35,12 +35,10 @@ function buildConfig(args: string[]): NightCrewConfig {
     runDir,
     tirionBin: resolveDefaultTirionBin(),
     tirionInstructionsFile: existsSync(instructionsCandidate) ? instructionsCandidate : undefined,
-    tirionTimeoutSec: Number.parseInt(readArgValue(args, "--tirion-timeout", "600"), 10),
-    maxRepairRounds: Number.parseInt(readArgValue(args, "--repair-rounds", "2"), 10),
+    tirionTimeoutSec: Number.parseInt(readArgValue(args, "--tirion-timeout", "300"), 10),
+    maxRepairRounds: Number.parseInt(readArgValue(args, "--repair-rounds", "1"), 10),
     ollamaBaseUrl: process.env.OLLAMA_BASE_URL ?? "http://127.0.0.1:11434/v1",
     ollamaModel: process.env.OLLAMA_MODEL ?? "qwen3:4b",
-    // Public SonarQube Cloud project of this repo; the Web API is readable without a token,
-    // so the gate is checked by default instead of silently OFFLINE_SKIPPED.
     sonarProjectKey:
       process.env.SONAR_PROJECT_KEY === "off"
         ? undefined
@@ -48,7 +46,12 @@ function buildConfig(args: string[]): NightCrewConfig {
     sonarToken: process.env.SONAR_TOKEN,
     sonarBaseUrl: process.env.SONAR_BASE_URL ?? "https://sonarcloud.io",
     openGithubPr: args.includes("--open-pr"),
-    maxTasksPerShift: Number.parseInt(readArgValue(args, "--max-tasks", "5"), 10),
+    sonarPrGate: !args.includes("--no-sonar-pr-gate"),
+    mergeVerifiedPr: args.includes("--merge-pr"),
+    perIssue: args.includes("--per-issue"),
+    maxBudgetUsd: Number.parseFloat(readArgValue(args, "--max-budget-usd", "1.4")),
+    paceMinutes: Number.parseFloat(readArgValue(args, "--pace-minutes", "0")),
+    maxTasksPerShift: Number.parseInt(readArgValue(args, "--max-tasks", "12"), 10),
     durationHours: Number.parseFloat(readArgValue(args, "--duration-hours", "0")),
     pollIntervalSec: Number.parseInt(readArgValue(args, "--poll-interval", "300"), 10),
     alsoConsole: !args.includes("--quiet"),
@@ -56,7 +59,7 @@ function buildConfig(args: string[]): NightCrewConfig {
 }
 
 async function main(): Promise<void> {
-  const [command = "help", ...rest] = process.argv.slice(2);
+  const [, , command = "help", ...rest] = process.argv;
   const config = buildConfig(rest);
   const orchestrator = new NightShiftOrchestrator(config);
 
@@ -87,8 +90,8 @@ async function main(): Promise<void> {
 
   console.log(`Night Crew CLI — Autonomous overnight SonarQube maintenance crew (Omega + Tirion)
 Usage:
-  night-crew start  [--target target] [--run-dir runs] [--max-tasks 5] [--duration-hours 0] [--open-pr]
-  night-crew resume [--target target] [--run-dir runs] [--max-tasks 5] [--duration-hours 0] [--open-pr]
+  night-crew start  [--target target] [--run-dir runs] [--max-tasks 12] [--duration-hours 0] [--pace-minutes 0] [--per-issue] [--open-pr] [--merge-pr] [--max-budget-usd 1.40]
+  night-crew resume [--target target] [--run-dir runs] [--max-tasks 12] [--duration-hours 0] [--pace-minutes 0] [--per-issue] [--open-pr] [--merge-pr] [--max-budget-usd 1.40]
   night-crew status [--run-dir runs]
   night-crew report [--run-dir runs]`);
 }

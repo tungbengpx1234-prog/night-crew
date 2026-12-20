@@ -10,14 +10,23 @@ import {
   tool,
   toolStep,
   workflowRunStoreToolJournal,
+  type AgentWorkflowCheckpoint,
+  type AgentWorkflowStreamEvent,
 } from "@future-agi/omega-core";
 import { runAgent } from "@future-agi/omega-sdk";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
-import type { ShiftLogger } from "./logger.js";
+import { CostGuard, parseTirionUsageFromJsonl } from "./cost.js";
 import { describeVerificationFailure, loadFailureNotes, recordFailureNote } from "./feedback.js";
-import { publishVerifiedFix } from "./pr.js";
+import type { ShiftLogger } from "./logger.js";
+import {
+  closeFailedPr,
+  mergeVerifiedPr,
+  publishVerifiedFix,
+  waitForPrCiAndSonar,
+} from "./pr.js";
 import { scanTargetLocally, scoreFinding } from "./scanner.js";
-import { fetchSonarFindings } from "./sonar.js";
+import { fetchSonarFileIssueCount, fetchSonarFindings } from "./sonar.js";
 import { runTirionFix } from "./tirion.js";
 import type {
   Finding,
@@ -36,20 +45,67 @@ import {
   removeFixWorktree,
 } from "./worktree.js";
 
+export interface CrewDeps {
+  scanLocal?: typeof scanTargetLocally;
+  fetchSonar?: typeof fetchSonarFindings;
+  fetchSonarIssueCount?: typeof fetchSonarFileIssueCount;
+  runTirion?: typeof runTirionFix;
+  verifyFix?: typeof verifyWorktreeFix;
+  publishFix?: typeof publishVerifiedFix;
+  waitForPr?: typeof waitForPrCiAndSonar;
+  mergePr?: typeof mergeVerifiedPr;
+  closePr?: typeof closeFailedPr;
+}
+
+export interface TaskWorkflowOutcome {
+  status: "completed" | "failed_rolled_back";
+  diffSummary: string | null;
+  commitSha: string | null;
+  prUrl: string | null;
+  errorMessage: string | null;
+  sonarGateStatus: "OK" | "ERROR" | "OFFLINE_SKIPPED";
+}
+
 interface RepairContext {
   config: NightCrewConfig;
   task: PlannedTask;
   attempt: number;
   logger: ShiftLogger;
+  costGuard: CostGuard;
   runTirion: typeof runTirionFix;
   verifyFix: typeof verifyWorktreeFix;
   worktreePath: string;
   targetRelPath: string;
 }
 
+function recordTirionCost(
+  costGuard: CostGuard,
+  taskId: string,
+  phase: "fix" | "repair",
+  transcriptPath: string,
+  logger: ShiftLogger,
+): void {
+  const usage = parseTirionUsageFromJsonl(transcriptPath);
+  if (usage.inputTokens === 0 && usage.outputTokens === 0 && usage.costUsd === 0) {
+    return;
+  }
+  const summary = costGuard.recordUsage({
+    taskId,
+    phase,
+    inputTokens: usage.inputTokens,
+    cachedInputTokens: usage.cachedInputTokens,
+    outputTokens: usage.outputTokens,
+    costUsd: usage.costUsd,
+  });
+  logger.log(
+    "cost",
+    `Tirion ${phase} for ${taskId}: in=${usage.inputTokens} cached=${usage.cachedInputTokens} out=${usage.outputTokens} call=$${usage.costUsd.toFixed(4)} total=$${summary.totalCostUsd.toFixed(4)}/$${summary.maxBudgetUsd.toFixed(2)}`,
+  );
+}
+
 /**
- * Verifier -> Tirion repair loop: instead of discarding a near-miss edit, hand the exact
- * failing check output back to Tirion inside the same worktree and re-verify.
+ * Verifier -> Tirion repair loop: hand the exact failing check output back to Tirion
+ * inside the same worktree and re-verify, strictly respecting the hard USD cost guard.
  */
 async function repairUntilVerified(
   ctx: RepairContext,
@@ -59,26 +115,35 @@ async function repairUntilVerified(
   let repairRounds = 0;
   const maxRepairs = Math.max(0, ctx.config.maxRepairRounds ?? 2);
   while (!verification.passed && repairRounds < maxRepairs) {
+    if (!ctx.costGuard.canSpend()) {
+      ctx.logger.log(
+        "cost",
+        `Budget guard halted repair round for ${ctx.task.id}: total=$${ctx.costGuard.getSummary().totalCostUsd.toFixed(4)} >= $${ctx.costGuard.getSummary().maxBudgetUsd.toFixed(2)}`,
+      );
+      break;
+    }
     repairRounds += 1;
     ctx.logger.log(
       "verifier",
       `Repair round ${repairRounds}/${maxRepairs} for ${ctx.task.id}: sending failed check output back to Tirion.`,
+    );
+    const transcriptPath = resolve(
+      ctx.config.runDir,
+      "tirion",
+      `${ctx.task.id}-attempt${ctx.attempt}-repair${repairRounds}.jsonl`,
     );
     const repairResult = await ctx.runTirion({
       tirionBin: ctx.config.tirionBin,
       worktreePath: ctx.worktreePath,
       targetRelPath: ctx.targetRelPath,
       finding: ctx.task.finding,
-      transcriptPath: resolve(
-        ctx.config.runDir,
-        "tirion",
-        `${ctx.task.id}-attempt${ctx.attempt}-repair${repairRounds}.jsonl`,
-      ),
+      transcriptPath,
       instructionsFile: ctx.config.tirionInstructionsFile,
       timeoutSec: ctx.config.tirionTimeoutSec,
       repairFeedback: describeVerificationFailure(verification),
       priorFailureNotes: loadFailureNotes(ctx.config.runDir, ctx.task.finding.id),
     });
+    recordTirionCost(ctx.costGuard, ctx.task.id, "repair", transcriptPath, ctx.logger);
     ctx.logger.log(
       "fixer",
       `Tirion repair ${repairRounds} for ${ctx.task.id}: exit=${repairResult.exitCode} session=${repairResult.sessionId ?? "n/a"} duration=${Math.round(repairResult.durationMs / 1000)}s`,
@@ -112,52 +177,48 @@ export function scopeSonarFindingsToTarget(findings: Finding[], targetPrefix: st
   const prefix = `${targetPrefix.replaceAll("\\", "/")}/`;
   return findings
     .filter((f) => f.filePath.replaceAll("\\", "/").startsWith(prefix))
-    .map((f) => ({ ...f, filePath: f.filePath.replaceAll("\\", "/").slice(prefix.length) }));
+    .map((f) => {
+      const rel = f.filePath.replaceAll("\\", "/").slice(prefix.length);
+      return {
+        ...f,
+        filePath: rel,
+        summary: f.summary.replace(f.filePath, rel),
+      };
+    });
 }
 
-/** Merge findings that point at the same file (e.g. SonarQube + ESLint) into one task. */
 export function mergeFindingsByFile(findings: Finding[]): Finding[] {
-  const byFile = new Map<string, Finding>();
+  const byFile = new Map<string, { finding: Finding; sources: Set<string>; seen: Set<string> }>();
   for (const f of findings) {
     const existing = byFile.get(f.filePath);
     if (!existing) {
-      byFile.set(f.filePath, { ...f, details: [...f.details] });
-      continue;
-    }
-    const seen = new Set(existing.details.map((d) => `${d.line}|${d.ruleId}|${d.message}`));
-    for (const d of f.details) {
-      const key = `${d.line}|${d.ruleId}|${d.message}`;
-      if (!seen.has(key)) {
-        existing.details.push(d);
-        seen.add(key);
+      const seen = new Set(f.details.map((d) => `${d.ruleId}:${d.line}`));
+      byFile.set(f.filePath, {
+        finding: { ...f, details: [...f.details] },
+        sources: new Set([f.source]),
+        seen,
+      });
+    } else {
+      existing.sources.add(f.source);
+      for (const d of f.details) {
+        const key = `${d.ruleId}:${d.line}`;
+        if (!existing.seen.has(key)) {
+          existing.seen.add(key);
+          existing.finding.details.push(d);
+        }
       }
-    }
-    if (existing.source !== f.source) {
-      existing.summary = `${existing.details.length} issue(s) in ${f.filePath} (${existing.source} + ${f.source})`;
+      if (f.source === "sonarqube") {
+        existing.finding.source = "sonarqube";
+      }
+      const srcLabel = Array.from(existing.sources).sort().reverse().join(" + ");
+      existing.finding.summary = `${existing.finding.details.length} issue(s) in ${f.filePath} (${srcLabel})`;
     }
   }
-  return [...byFile.values()];
-}
-
-export interface CrewDeps {
-  scanLocal?: typeof scanTargetLocally;
-  fetchSonar?: typeof fetchSonarFindings;
-  runTirion?: typeof runTirionFix;
-  verifyFix?: typeof verifyWorktreeFix;
-  publishFix?: typeof publishVerifiedFix;
-}
-
-export interface TaskWorkflowOutcome {
-  status: "completed" | "failed_rolled_back";
-  diffSummary: string | null;
-  commitSha: string | null;
-  prUrl: string | null;
-  errorMessage: string | null;
-  sonarGateStatus: "OK" | "ERROR" | "OFFLINE_SKIPPED";
+  return Array.from(byFile.values()).map((v) => v.finding);
 }
 
 /**
- * Create the local Ollama provider for Omega agents ($0, zero paid API keys).
+ * Create the local Ollama provider for Omega agents (fallback when no OpenAI key is configured).
  */
 export function createLocalOllamaProvider(config: NightCrewConfig) {
   return chatCompletionsModel({
@@ -192,25 +253,26 @@ export async function runScoutAndPlanWorkflow(options: {
           projectKey: config.sonarProjectKey,
           token: config.sonarToken,
           baseUrl: config.sonarBaseUrl,
+          granularity: config.perIssue ? "issue" : "file",
         }),
-        scanLocal(targetDir),
+        config.perIssue ? Promise.resolve([]) : scanLocal(targetDir),
       ]);
-      // SonarQube reports paths relative to the repository root; keep only issues that live
-      // inside the target directory and rewrite them relative to it, so the Fixer edits the right file.
       const targetPrefix = relative(resolve(config.repoRoot), resolve(config.targetDir));
       const scopedSonar = scopeSonarFindingsToTarget(sonarFindings, targetPrefix);
       if (sonarFindings.length !== scopedSonar.length) {
         logger.log(
           "scout",
-          `Ignored ${sonarFindings.length - scopedSonar.length} SonarQube file group(s) outside target ${targetPrefix || "."}/ (Night Crew's own sources).`,
+          `Ignored ${sonarFindings.length - scopedSonar.length} SonarQube finding(s) outside target ${targetPrefix || "."}/.`,
         );
       }
-      const merged = mergeFindingsByFile([...scopedSonar, ...localFindings]);
+      const finalFindings = config.perIssue
+        ? scopedSonar
+        : mergeFindingsByFile([...scopedSonar, ...localFindings]);
       logger.log(
         "scout",
-        `Found ${merged.length} file group(s): ${scopedSonar.length} from SonarQube (in target), ${localFindings.length} from local scanner.`,
+        `Found ${finalFindings.length} finding(s): ${scopedSonar.length} from SonarQube (in target), ${localFindings.length} from local scanner.`,
       );
-      return { findingsJson: JSON.stringify(merged) };
+      return { findingsJson: JSON.stringify(finalFindings) };
     },
   });
 
@@ -287,8 +349,9 @@ export async function runScoutAndPlanWorkflow(options: {
 
 /**
  * Run Fixer + Verifier for a single PlannedTask via a checkpointed Omega workflow.
- * Creates an isolated git worktree, invokes headless Tirion, verifies all checks,
- * commits & opens PR (or local branch), or rolls back cleanly on any failure.
+ * Uses a deterministic Omega runId (${shiftId}-${task.id}) with SqliteWorkflowRunStore +
+ * workflowRunStoreToolJournal so a crash AFTER Fixer succeeds resumes straight into Verifier
+ * without re-invoking Tirion or spending duplicate tokens.
  */
 export async function runFixAndVerifyWorkflow(options: {
   config: NightCrewConfig;
@@ -303,27 +366,49 @@ export async function runFixAndVerifyWorkflow(options: {
   const runTirion = deps?.runTirion ?? runTirionFix;
   const verifyFix = deps?.verifyFix ?? verifyWorktreeFix;
   const publishFix = deps?.publishFix ?? publishVerifiedFix;
+  const fetchIssueCount = deps?.fetchSonarIssueCount ?? fetchSonarFileIssueCount;
+  const waitPr = deps?.waitForPr ?? waitForPrCiAndSonar;
+  const mergePr = deps?.mergePr ?? mergeVerifiedPr;
+  const closePr = deps?.closePr ?? closeFailedPr;
 
+  const costGuard = new CostGuard(config.runDir, config.maxBudgetUsd ?? 1.4);
   const worktreesDir = resolve(config.runDir, "worktrees");
   const targetRelPath = relative(resolve(config.repoRoot), resolve(config.targetDir)) || ".";
-  let createdWorktreePath: string | null = null;
+  let worktreeToCleanup: string | null = null;
 
   const fixerTool = tool({
     name: "fixer_apply_tirion_patch",
     description: "Create an isolated git worktree and delegate the fix to headless Tirion.",
     inputSchema: { taskId: "string" },
     execute: async () => {
+      if (!costGuard.canSpend()) {
+        const s = costGuard.getSummary();
+        const msg = `Budget guard halted Tirion call ($${s.totalCostUsd.toFixed(4)} >= $${s.maxBudgetUsd.toFixed(2)})`;
+        logger.log("cost", msg);
+        return {
+          worktreePath: "",
+          exitCode: 1,
+          timedOut: false,
+          hasChanges: false,
+          statSummary: "",
+          stderrExcerpt: msg,
+        };
+      }
+
       logger.log(
         "fixer",
         `Starting ${task.id} (attempt ${attempt}) on branch ${task.branchName} for ${task.filePath}`,
       );
       const wt = await createFixWorktree(config.repoRoot, worktreesDir, task.id, task.branchName);
-      createdWorktreePath = wt.worktreePath;
+      worktreeToCleanup = wt.worktreePath;
 
       const transcriptPath = resolve(config.runDir, "tirion", `${task.id}-attempt${attempt}.jsonl`);
       const priorFailureNotes = loadFailureNotes(config.runDir, task.finding.id);
       if (priorFailureNotes) {
-        logger.log("fixer", `Handing ${task.id} the verifier feedback from earlier rejected attempt(s) on ${task.filePath}.`);
+        logger.log(
+          "fixer",
+          `Handing ${task.id} the verifier feedback from earlier rejected attempt(s) on ${task.filePath}.`,
+        );
       }
       const tirionResult: TirionRunResult = await runTirion({
         tirionBin: config.tirionBin,
@@ -335,6 +420,7 @@ export async function runFixAndVerifyWorkflow(options: {
         timeoutSec: config.tirionTimeoutSec,
         priorFailureNotes,
       });
+      recordTirionCost(costGuard, task.id, "fix", transcriptPath, logger);
 
       const diff = await inspectWorktreeDiff(wt.worktreePath);
       logger.log(
@@ -355,7 +441,7 @@ export async function runFixAndVerifyWorkflow(options: {
 
   const verifierTool = tool({
     name: "verifier_check_and_publish",
-    description: "Run tests, typecheck, lint, and Sonar gate in worktree; publish only if 100% passing.",
+    description: "Run tests, typecheck, lint, and live SonarQube PR gate; publish/merge only if 100% passing.",
     inputSchema: {
       worktreePath: "string",
       exitCode: "number",
@@ -372,12 +458,17 @@ export async function runFixAndVerifyWorkflow(options: {
       statSummary: string;
       stderrExcerpt: string;
     }) => {
-      if (input.timedOut || input.exitCode !== 0 || !input.hasChanges) {
+      if (input.worktreePath) {
+        worktreeToCleanup = input.worktreePath;
+      }
+      if (input.timedOut || input.exitCode !== 0 || !input.hasChanges || !input.worktreePath || !existsSync(input.worktreePath)) {
         const reason = input.timedOut
           ? `Tirion timed out after ${config.tirionTimeoutSec}s`
           : input.exitCode !== 0
             ? `Tirion exited with code ${input.exitCode}: ${input.stderrExcerpt || "no stderr"}`
-            : "Tirion produced an empty diff; no changes to verify";
+            : !input.worktreePath || !existsSync(input.worktreePath)
+              ? "Worktree missing on verifier resume"
+              : "Tirion produced an empty diff; no changes to verify";
         logger.log("verifier", `Rolling back ${task.id}: ${reason}`);
         return {
           outcomeJson: JSON.stringify({
@@ -391,16 +482,18 @@ export async function runFixAndVerifyWorkflow(options: {
         };
       }
 
+      const sonarOpts = {
+        projectKey: config.sonarProjectKey,
+        token: config.sonarToken,
+        baseUrl: config.sonarBaseUrl,
+      };
+
       logger.log("verifier", `Running test + typecheck + lint + Sonar gate in worktree for ${task.id}...`);
       let verification: VerificationResult = await verifyFix({
         worktreePath: input.worktreePath,
         targetRelPath,
         fixedFilePath: task.filePath,
-        sonar: {
-          projectKey: config.sonarProjectKey,
-          token: config.sonarToken,
-          baseUrl: config.sonarBaseUrl,
-        },
+        sonar: sonarOpts,
       });
 
       const summaryStr = verification.checks
@@ -417,6 +510,7 @@ export async function runFixAndVerifyWorkflow(options: {
           task,
           attempt,
           logger,
+          costGuard,
           runTirion,
           verifyFix,
           worktreePath: input.worktreePath,
@@ -449,15 +543,23 @@ export async function runFixAndVerifyWorkflow(options: {
       if (repairRounds > 0) {
         logger.log("verifier", `${task.id} passed verification after ${repairRounds} Tirion repair round(s).`);
       }
+
+      const repoRelFile = targetRelPath === "." ? task.filePath : `${targetRelPath}/${task.filePath}`;
+      const issuesBefore =
+        config.openGithubPr && config.sonarProjectKey
+          ? await fetchIssueCount(sonarOpts, repoRelFile)
+          : null;
+
       const patchOutPath = resolve(config.runDir, "patches", `${task.id}.patch`);
-      const commitMsg = `fix(night-crew): resolve ${task.finding.details.length} issue(s) in ${task.filePath}`;
-      const { commitSha, patchPath } = await commitWorktreeFix(
+      const firstRule = task.finding.details[0]?.ruleId ?? "issue";
+      const commitMsg = `fix(night-crew): resolve ${firstRule} in ${task.filePath}`;
+      let { commitSha, patchPath } = await commitWorktreeFix(
         input.worktreePath,
         commitMsg,
         patchOutPath,
       );
 
-      const prOutcome: PrOutcome = await publishFix({
+      let prOutcome: PrOutcome = await publishFix({
         repoRoot: config.repoRoot,
         task,
         commitSha,
@@ -466,9 +568,130 @@ export async function runFixAndVerifyWorkflow(options: {
         openGithubPr: config.openGithubPr,
       });
 
+      let finalSonarGate: "OK" | "ERROR" | "OFFLINE_SKIPPED" = verification.sonarGateStatus;
+
+      // Live GitHub Actions + SonarQube Cloud PR Quality Gate verification
+      if (config.openGithubPr && config.sonarPrGate !== false && prOutcome.prNumber) {
+        const prNum = prOutcome.prNumber;
+        logger.log(
+          "verifier",
+          `Opened PR #${prNum} (${prOutcome.prUrl}); waiting for GitHub Actions + live SonarQube Cloud PR Quality Gate (file_issues_before=${issuesBefore ?? "n/a"})...`,
+        );
+
+        let prResult = await waitPr({
+          repoRoot: config.repoRoot,
+          prNumber: prNum,
+          commitSha,
+          sonar: sonarOpts,
+        });
+
+        logger.log(
+          "verifier",
+          `Live PR #${prNum} verdict: ci=${prResult.ciConclusion} sonar_pr_gate=${prResult.sonarVerdict.status} pr_new_issues=${prResult.sonarVerdict.newIssues} file_issues_before=${issuesBefore ?? "n/a"}`,
+        );
+
+        // If PR CI or SonarQube Cloud PR gate failed, give Tirion 1 targeted repair round if budget allows
+        if (
+          (prResult.ciConclusion !== "success" ||
+            prResult.sonarVerdict.status !== "OK" ||
+            prResult.sonarVerdict.newIssues > 0) &&
+          costGuard.canSpend()
+        ) {
+          const prErrorDetail = [
+            `CI conclusion: ${prResult.ciConclusion}`,
+            `SonarQube PR Quality Gate: ${prResult.sonarVerdict.status}`,
+            `SonarQube PR new issues (${prResult.sonarVerdict.newIssues}): ${prResult.sonarVerdict.issueSummaries.join("; ") || "none listed"}`,
+          ].join("\n");
+          logger.log("verifier", `PR #${prNum} failed live CI/Sonar gate; requesting 1 Tirion repair round.`);
+          const repairTranscript = resolve(
+            config.runDir,
+            "tirion",
+            `${task.id}-attempt${attempt}-pr-repair1.jsonl`,
+          );
+          const prRepair = await runTirion({
+            tirionBin: config.tirionBin,
+            worktreePath: input.worktreePath,
+            targetRelPath,
+            finding: task.finding,
+            transcriptPath: repairTranscript,
+            instructionsFile: config.tirionInstructionsFile,
+            timeoutSec: config.tirionTimeoutSec,
+            repairFeedback: prErrorDetail,
+          });
+          recordTirionCost(costGuard, task.id, "repair", repairTranscript, logger);
+
+          if (!prRepair.timedOut && prRepair.exitCode === 0) {
+            const recheck = await verifyFix({
+              worktreePath: input.worktreePath,
+              targetRelPath,
+              fixedFilePath: task.filePath,
+              sonar: sonarOpts,
+            });
+            if (recheck.passed) {
+              const updated = await commitWorktreeFix(
+                input.worktreePath,
+                `fix(night-crew): address PR #${prNum} SonarQube feedback in ${task.filePath}`,
+                patchOutPath,
+              );
+              commitSha = updated.commitSha;
+              patchPath = updated.patchPath;
+              prOutcome = await publishFix({
+                repoRoot: config.repoRoot,
+                task,
+                commitSha,
+                patchPath,
+                verification: recheck,
+                openGithubPr: true,
+              });
+              prResult = await waitPr({
+                repoRoot: config.repoRoot,
+                prNumber: prNum,
+                commitSha,
+                sonar: sonarOpts,
+              });
+              logger.log(
+                "verifier",
+                `Live PR #${prNum} verdict after repair: ci=${prResult.ciConclusion} sonar_pr_gate=${prResult.sonarVerdict.status} pr_new_issues=${prResult.sonarVerdict.newIssues}`,
+              );
+            }
+          }
+        }
+
+        if (
+          prResult.ciConclusion !== "success" ||
+          prResult.sonarVerdict.status !== "OK" ||
+          prResult.sonarVerdict.newIssues > 0
+        ) {
+          finalSonarGate = prResult.sonarVerdict.status === "ERROR" ? "ERROR" : finalSonarGate;
+          const failReason = `Live PR #${prNum} rejected: ci=${prResult.ciConclusion}, sonar_pr_gate=${prResult.sonarVerdict.status}, pr_new_issues=${prResult.sonarVerdict.newIssues}`;
+          recordFailureNote(config.runDir, task.finding.id, failReason);
+          await closePr(config.repoRoot, prNum, failReason);
+          logger.log("verifier", `Closed PR #${prNum} and rolled back ${task.id}: ${failReason}`);
+          return {
+            outcomeJson: JSON.stringify({
+              status: "failed_rolled_back",
+              diffSummary: input.statSummary,
+              commitSha: null,
+              prUrl: prOutcome.prUrl,
+              errorMessage: failReason,
+              sonarGateStatus: finalSonarGate,
+            } satisfies TaskWorkflowOutcome),
+          };
+        }
+
+        finalSonarGate = "OK";
+        if (config.mergeVerifiedPr) {
+          await mergePr(config.repoRoot, prNum);
+          logger.log(
+            "verifier",
+            `Merged verified PR #${prNum} (${prOutcome.prUrl}) into main after CI=success & SonarQube PR Quality Gate=OK (pr_new_issues=0, file_issues_before=${issuesBefore ?? "n/a"}).`,
+          );
+        }
+      }
+
       logger.log(
         "verifier",
-        `Verified & recorded ${task.id}: commit=${commitSha.slice(0, 7)} mode=${prOutcome.mode} pr=${prOutcome.prUrl ?? "local-branch"}`,
+        `Verified & recorded ${task.id}: commit=${commitSha.slice(0, 7)} mode=${prOutcome.mode} pr=${prOutcome.prUrl ?? "local-branch"} sonar=${finalSonarGate}`,
       );
 
       return {
@@ -478,7 +701,7 @@ export async function runFixAndVerifyWorkflow(options: {
           commitSha,
           prUrl: prOutcome.prUrl,
           errorMessage: null,
-          sonarGateStatus: verification.sonarGateStatus,
+          sonarGateStatus: finalSonarGate,
         } satisfies TaskWorkflowOutcome),
       };
     },
@@ -506,8 +729,19 @@ export async function runFixAndVerifyWorkflow(options: {
   });
 
   const store = await SqliteWorkflowRunStore.open(omegaDbPath);
+  const checkpointsDir = resolve(config.runDir, "checkpoints");
+  const runId = `${shiftId}-${task.id}`;
+  const checkpointFile = resolve(checkpointsDir, `${runId}.json`);
+
+  const saveCheckpoint = (event: AgentWorkflowStreamEvent): void => {
+    if (event.kind !== "workflow.checkpointed") return;
+    mkdirSync(checkpointsDir, { recursive: true });
+    const tmp = `${checkpointFile}.tmp`;
+    writeFileSync(tmp, JSON.stringify(event.checkpoint), "utf8");
+    renameSync(tmp, checkpointFile);
+  };
+
   try {
-    const runId = `${shiftId}-${task.id}-a${attempt}`;
     const app = createOmega({
       providers: [createLocalOllamaProvider(config)],
       tools: [fixerTool, verifierTool],
@@ -515,10 +749,24 @@ export async function runFixAndVerifyWorkflow(options: {
     const runner = new AgentWorkflowRunner({
       runtime: app.runtime,
       journal: workflowRunStoreToolJournal(store, runId),
+      onEvent: saveCheckpoint,
     });
-    const out = await runner.run(workflow.workflow, {
-      input: { taskId: task.id },
-    });
+
+    const input = { input: { taskId: task.id } };
+    let out;
+    if (existsSync(checkpointFile)) {
+      const checkpoint = JSON.parse(readFileSync(checkpointFile, "utf8")) as AgentWorkflowCheckpoint;
+      logger.log(
+        "system",
+        `Resuming Omega workflow ${runId} from superstep checkpoint (finished steps skipped; zero duplicate Tirion calls).`,
+      );
+      out = await runner.resume(workflow.workflow, input, { checkpoint });
+    } else {
+      out = await runner.run(workflow.workflow, input);
+    }
+
+    await store.save({ workflow: workflow.workflow, input, run: out }).catch(() => undefined);
+
     if (out.status !== "succeeded") {
       return {
         status: "failed_rolled_back",
@@ -529,6 +777,8 @@ export async function runFixAndVerifyWorkflow(options: {
         sonarGateStatus: "OFFLINE_SKIPPED",
       };
     }
+
+    rmSync(checkpointFile, { force: true });
     const content = out.output as { outcomeJson?: string } | undefined;
     if (!content?.outcomeJson) {
       throw new Error("Missing outcomeJson from verifier step");
@@ -536,15 +786,15 @@ export async function runFixAndVerifyWorkflow(options: {
     return JSON.parse(content.outcomeJson) as TaskWorkflowOutcome;
   } finally {
     store.close();
-    if (createdWorktreePath) {
-      await removeFixWorktree(config.repoRoot, createdWorktreePath);
+    if (worktreeToCleanup) {
+      await removeFixWorktree(config.repoRoot, worktreeToCleanup);
     }
   }
 }
 
 /**
- * Reporter Agent: uses Omega + local Ollama qwen3:4b to draft a concise, honest
- * executive summary of the shift, with a deterministic fallback if Ollama is unreachable.
+ * Reporter Agent: uses Omega to draft a concise, honest executive summary of the shift,
+ * with a deterministic fallback if the local model is unreachable.
  */
 export async function generateExecutiveSummaryWithOmega(options: {
   config: NightCrewConfig;
@@ -556,7 +806,12 @@ export async function generateExecutiveSummaryWithOmega(options: {
   sonarGateStatus: string;
   useModel?: boolean;
 }): Promise<string> {
-  const fallback = `Night Crew completed ${options.completedCount}/${options.totalCount} planned maintenance task(s) in shift ${options.shiftId} (${options.failedCount} failed and safely rolled back; ${options.resumedCount} crash resume(s); SonarQube Quality Gate: ${options.sonarGateStatus}). All verified branches await human review — zero auto-merges were performed.`;
+  const costSummary = new CostGuard(options.config.runDir, options.config.maxBudgetUsd ?? 1.4).getSummary();
+  const costNote =
+    costSummary.totalCostUsd > 0
+      ? ` Total API spend: $${costSummary.totalCostUsd.toFixed(4)} / $${costSummary.maxBudgetUsd.toFixed(2)}.`
+      : "";
+  const fallback = `Night Crew completed ${options.completedCount}/${options.totalCount} planned maintenance task(s) in shift ${options.shiftId} (${options.failedCount} failed and safely rolled back; ${options.resumedCount} crash resume(s); SonarQube Quality Gate: ${options.sonarGateStatus}).${costNote}`;
 
   if (options.useModel === false) {
     return fallback;
@@ -566,14 +821,14 @@ export async function generateExecutiveSummaryWithOmega(options: {
     const reporterAgent = agent({
       name: "NightCrewReporter",
       instructions:
-        "Write a concise, honest 2-sentence morning briefing for a software engineer summarizing the overnight maintenance shift facts provided. Do not invent any numbers or claims. /no_think",
+        "Write a concise, honest 2-sentence morning briefing for a software engineer summarizing the overnight maintenance shift facts provided. Do not invent any numbers or claims.",
       model: "ollama-local",
       tools: [],
     });
-    const prompt = `Facts: shift=${options.shiftId}, completed=${options.completedCount}, failed_rolled_back=${options.failedCount}, total=${options.totalCount}, crash_resumes=${options.resumedCount}, sonar_gate=${options.sonarGateStatus}.`;
+    const prompt = `Facts: shift=${options.shiftId}, completed=${options.completedCount}, failed_rolled_back=${options.failedCount}, total=${options.totalCount}, crash_resumes=${options.resumedCount}, sonar_gate=${options.sonarGateStatus}, api_spend_usd=${costSummary.totalCostUsd.toFixed(4)}.`;
     const result = await Promise.race([
       runAgent(reporterAgent, prompt, { providers: [createLocalOllamaProvider(options.config)] }),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Reporter timeout")), 25000)),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Reporter timeout")), 10000)),
     ]);
     const rawText = typeof result.content === "string" ? result.content : "";
     const text = rawText.replaceAll(/<think>[\s\S]*?<\/think>/g, "").trim();

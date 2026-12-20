@@ -48,22 +48,22 @@ export interface TaskRecord {
   attempts: number;
   findingJson: string;
   diffSummary: string | null;
-  prUrl: string | null;
   commitSha: string | null;
+  prUrl: string | null;
   errorMessage: string | null;
   startedAt: string | null;
-  updatedAt: string;
   completedAt: string | null;
+  updatedAt: string;
 }
 
 export interface ShiftRecord {
   id: string;
-  status: "running" | "completed" | "failed";
   targetDir: string;
+  status: "running" | "completed" | "failed";
+  resumedCount: number;
   startedAt: string;
   updatedAt: string;
   completedAt: string | null;
-  resumedCount: number;
 }
 
 export interface CheckCommandResult {
@@ -81,15 +81,6 @@ export interface VerificationResult {
   sonarGateStatus: "OK" | "ERROR" | "OFFLINE_SKIPPED";
 }
 
-export interface PrOutcome {
-  mode: "github-pr" | "local-branch";
-  branchName: string;
-  prUrl: string | null;
-  commitSha: string | null;
-  reusedExisting: boolean;
-  patchPath: string | null;
-}
-
 export interface TirionRunResult {
   exitCode: number;
   timedOut: boolean;
@@ -99,6 +90,23 @@ export interface TirionRunResult {
   stderrExcerpt: string;
 }
 
+export interface PrOutcome {
+  mode: "github-pr" | "local-branch";
+  branchName: string;
+  prUrl: string | null;
+  prNumber?: number | null;
+  commitSha: string;
+  reusedExisting: boolean;
+  patchPath: string | null;
+}
+
+export interface SonarPrVerdict {
+  status: "OK" | "ERROR" | "PENDING" | "UNAVAILABLE";
+  newIssues: number;
+  issueSummaries: string[];
+  commitSha: string | null;
+}
+
 export interface NightCrewConfig {
   repoRoot: string;
   targetDir: string;
@@ -106,7 +114,7 @@ export interface NightCrewConfig {
   tirionBin: string;
   tirionInstructionsFile?: string;
   tirionTimeoutSec: number;
-  /** Max verifier-feedback repair rounds per attempt (default 2). */
+  /** How many verifier->Tirion repair rounds to run inside the worktree before rolling back. */
   maxRepairRounds?: number;
   ollamaBaseUrl: string;
   ollamaModel: string;
@@ -114,10 +122,22 @@ export interface NightCrewConfig {
   sonarToken?: string;
   sonarBaseUrl: string;
   openGithubPr: boolean;
+  /** When true (and openGithubPr is true), wait for GitHub Actions + SonarQube Cloud PR Quality Gate before accepting. */
+  sonarPrGate?: boolean;
+  /** When true (and openGithubPr + sonarPrGate pass 100%), squash-merge the verified PR into main. */
+  mergeVerifiedPr?: boolean;
+  /** When true, create 1 atomic task per SonarQube issue rather than grouping by file. */
+  perIssue?: boolean;
+  /** Hard USD budget cap across the shift (default $1.40, halting before $1.50). */
+  maxBudgetUsd?: number;
+  /** Minimum spacing in minutes between tasks during continuous overnight mode (0 = no pacing sleep). */
+  paceMinutes?: number;
   maxTasksPerShift: number;
+  /** Total unattended shift duration in hours (0 = single pass through planned tasks). */
   durationHours: number;
+  /** Sleep interval in seconds between overnight watch cycles when durationHours > 0. */
   pollIntervalSec: number;
-  alsoConsole: boolean;
+  alsoConsole?: boolean;
 }
 
 export interface MorningReportData {

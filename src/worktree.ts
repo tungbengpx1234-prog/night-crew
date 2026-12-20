@@ -30,7 +30,11 @@ export function deterministicBranchName(findingId: string): string {
 /**
  * Remove stale git worktrees left behind by an abrupt crash (e.g. SIGKILL).
  */
-export async function cleanupStaleWorktrees(repoRoot: string, worktreesDir: string): Promise<number> {
+export async function cleanupStaleWorktrees(
+  repoRoot: string,
+  worktreesDir: string,
+  preserveDirNames?: Set<string>,
+): Promise<number> {
   const absWorktrees = resolve(worktreesDir);
   let removed = 0;
 
@@ -39,12 +43,20 @@ export async function cleanupStaleWorktrees(repoRoot: string, worktreesDir: stri
     for (const line of rawList.split("\n")) {
       if (!line.startsWith("worktree ")) continue;
       const wtPath = line.slice("worktree ".length).trim();
-      if (resolve(wtPath).startsWith(absWorktrees)) {
+      const absWt = resolve(wtPath);
+      if (absWt.startsWith(absWorktrees)) {
+        const leaf = absWt.slice(absWorktrees.length + 1).split("/")[0] ?? "";
+        if (preserveDirNames?.has(leaf)) {
+          continue;
+        }
         await runGit(repoRoot, ["worktree", "remove", "--force", wtPath]).catch(() => undefined);
+        rmSync(absWt, { recursive: true, force: true });
         removed += 1;
       }
     }
-    rmSync(absWorktrees, { recursive: true, force: true });
+    if (!preserveDirNames || preserveDirNames.size === 0) {
+      rmSync(absWorktrees, { recursive: true, force: true });
+    }
   }
 
   await runGit(repoRoot, ["worktree", "prune"]).catch(() => undefined);
@@ -81,6 +93,11 @@ export async function createFixWorktree(
   const wtNodeModules = join(worktreePath, "node_modules");
   if (existsSync(rootNodeModules) && !existsSync(wtNodeModules)) {
     symlinkSync(rootNodeModules, wtNodeModules, "dir");
+  }
+  const wtTargetDir = join(worktreePath, "target");
+  const wtTargetNodeModules = join(wtTargetDir, "node_modules");
+  if (existsSync(wtTargetDir) && existsSync(rootNodeModules) && !existsSync(wtTargetNodeModules)) {
+    symlinkSync(rootNodeModules, wtTargetNodeModules, "dir");
   }
 
   return { worktreePath, branchName };

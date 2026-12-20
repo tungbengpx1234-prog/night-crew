@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { createWriteStream, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Finding, TirionRunResult } from "./types.js";
 
@@ -11,72 +11,92 @@ export interface TirionExecOptions {
   transcriptPath: string;
   instructionsFile?: string;
   timeoutSec: number;
-  /** Verifier feedback from a failed check in the same worktree (repair round). */
+  /** Verifier failure excerpt from the immediately preceding edit in the same worktree (repair round). */
   repairFeedback?: string;
-  /** Failure notes from earlier rolled-back attempts on the same finding (cross-cycle learning). */
+  /** Compact failure notes persisted from earlier rejected attempts in previous watch cycles. */
   priorFailureNotes?: string;
 }
 
+export interface TirionPromptExtras {
+  repairFeedback?: string;
+  priorFailureNotes?: string;
+}
+
+function buildFileContextSnippet(fileContent: string, finding: Finding): string {
+  const lines = fileContent.split("\n");
+  if (lines.length <= 400) {
+    return fileContent;
+  }
+  // For large files, show numbered windows around each finding line to keep tokens compact.
+  const ranges: Array<[number, number]> = finding.details.map((d) => [
+    Math.max(1, d.line - 35),
+    Math.min(lines.length, d.line + 35),
+  ]);
+  const parts: string[] = [];
+  for (const [start, end] of ranges) {
+    const slice = lines
+      .slice(start - 1, end)
+      .map((text, idx) => `${start + idx}: ${text}`)
+      .join("\n");
+    parts.push(`// Lines ${start}-${end} of ${lines.length}\n${slice}`);
+  }
+  return parts.join("\n\n");
+}
+
 /**
- * Build a focused, deterministic prompt for headless Tirion to resolve a finding in one file.
+ * Build a minimal, targeted prompt for headless Tirion so it fixes only the flagged file
+ * cleanly and preserves all existing behavior and tests.
  */
 export function buildTirionFixPrompt(
   targetRelPath: string,
   finding: Finding,
-  currentFileContent?: string,
-  feedback?: { repairFeedback?: string; priorFailureNotes?: string },
+  fileContent?: string,
+  extras?: TirionPromptExtras,
 ): string {
   const fullRelFile = targetRelPath === "." ? finding.filePath : `${targetRelPath}/${finding.filePath}`;
-  const fileLines = currentFileContent?.split("\n");
-  const bullets = finding.details
-    .map((d) => {
-      const sourceLine = fileLines?.[d.line - 1]?.trim();
-      const anchor = sourceLine ? `  |  source: \`${sourceLine}\`` : "";
-      return `- Line ${d.line} [${d.ruleId}] (${d.severity}): ${d.message}${anchor}`;
-    })
+  const issueLines = finding.details
+    .map((d) => `- Line ${d.line} [${d.ruleId}] (${d.severity}): ${d.message}`)
     .join("\n");
 
   const lines = [
-    `Fix all static-analysis findings in ${fullRelFile} without breaking existing behavior or public exports.`,
+    `Fix the static-analysis / SonarQube issue(s) in "${fullRelFile}".`,
+    "",
     "Findings to resolve:",
-    bullets,
+    issueLines,
   ];
-
-  if (currentFileContent !== undefined) {
-    // Give the small local model the exact current file so it never guesses lines it has not read.
+  if (extras?.priorFailureNotes) {
     lines.push(
       "",
-      `Current exact content of ${fullRelFile} (do not invent different code):`,
+      "Earlier attempts on this file were rolled back by the verifier. Do not repeat these mistakes:",
+      extras.priorFailureNotes,
+    );
+  }
+  if (extras?.repairFeedback) {
+    lines.push(
+      "",
+      "REPAIR ROUND: Your previous edit is currently on disk in this worktree, and the verifier rejected it with:",
+      extras.repairFeedback,
+      "Fix these exact failures while keeping every finding above resolved.",
+    );
+  }
+  if (fileContent !== undefined) {
+    const snippet = buildFileContextSnippet(fileContent, finding);
+    lines.push(
+      "",
+      `Current exact content of ${fullRelFile} (${fileContent.split("\n").length <= 400 ? "full file" : "relevant line window"}):`,
       "```ts",
-      currentFileContent.replace(/\n$/, ""),
+      snippet.trimEnd(),
       "```",
     );
   }
-
-  if (feedback?.priorFailureNotes) {
-    lines.push(
-      "",
-      "Earlier attempts on this file were rejected by the verifier. Do not repeat these mistakes:",
-      feedback.priorFailureNotes,
-    );
-  }
-
-  if (feedback?.repairFeedback) {
-    lines.push(
-      "",
-      "REPAIR ROUND: your previous edit is still in the file but the verifier rejected it. Fix exactly what these checks report:",
-      feedback.repairFeedback,
-    );
-  }
-
   lines.push(
-    "Rules:",
-    "- Edit only this file unless a type import requires a companion change.",
-    "- Replace 'var' with 'let' or 'const', replace '==' / '!=' with '===' / '!==', and replace 'any' with strict TypeScript types (e.g. 'unknown' + narrowing or the exact interface).",
-    "- For every unused-variable finding: if it is a local variable/constant declaration, DELETE that whole declaration line; if it is a function parameter, prefix it with '_'. Do not leave any unused variable in the file.",
-    "- Fix EVERY finding listed above, not just some of them.",
-    `- Apply the fix in ONE edit: call write_file once with path "${fullRelFile}" and the complete corrected file content (keep every export and all unrelated lines exactly as shown above), then stop. Do not run shell commands.`,
-    "- Keep all existing tests passing and do not add comments disabling lint rules.",
+    "",
+    "Strict rules:",
+    `- Edit ONLY "${fullRelFile}". Do not touch other files or tests.`,
+    "- Fix EVERY finding listed above cleanly without introducing any new SonarQube issues, lint warnings, or TypeScript errors.",
+    "- Preserve all public exports, function signatures, and runtime behavior so all existing unit tests continue passing.",
+    "- Do NOT add eslint-disable, sonarjs/NOSONAR, or @ts-ignore comments to suppress issues — fix the root cause cleanly.",
+    `- Apply the fix cleanly (e.g. edit_file or call write_file once on "${fullRelFile}") and stop. Do not run git commit or shell commands.`,
     "/no_think",
   );
   return lines.join("\n");
@@ -128,16 +148,14 @@ export async function runTirionFix(options: TirionExecOptions): Promise<TirionRu
     options.targetRelPath,
     options.finding,
     readFindingFileContent(options.worktreePath, options.targetRelPath, options.finding),
-    { repairFeedback: options.repairFeedback, priorFailureNotes: options.priorFailureNotes },
+    {
+      repairFeedback: options.repairFeedback,
+      priorFailureNotes: options.priorFailureNotes,
+    },
   );
   const args = ["--cd", options.worktreePath];
-  // The prompt already carries the exact file content; steer the small model to write_file
-  // instead of apply_patch (which needs a prior read snapshot and fails as "Stale").
-  if (process.env.NIGHT_CREW_TIRION_ALLOW_APPLY_PATCH !== "1") {
-    args.push("--deny-tool", "apply_patch");
-  }
-  if (options.instructionsFile && existsSync(options.instructionsFile)) {
-    args.push("--instructions-file", options.instructionsFile);
+  if (options.instructionsFile) {
+    args.push("--instructions", options.instructionsFile);
   }
   args.push(
     "--format",
@@ -145,7 +163,7 @@ export async function runTirionFix(options: TirionExecOptions): Promise<TirionRu
     "--timeout",
     String(options.timeoutSec),
     "--max-output-tokens",
-    "1536",
+    "4096",
     "--prompt",
     prompt,
   );
@@ -182,8 +200,6 @@ export async function runTirionFix(options: TirionExecOptions): Promise<TirionRu
 
     child.on("close", (code) => {
       clearTimeout(hardKillTimer);
-      // Wait until the transcript is fully flushed to disk before reporting the result,
-      // otherwise readers can observe a truncated/empty JSONL transcript.
       outStream.end(() => finish(code ?? 1));
     });
 
@@ -202,11 +218,11 @@ export async function runTirionFix(options: TirionExecOptions): Promise<TirionRu
       clearTimeout(hardKillTimer);
       outStream.end(() => {
         resolvePromise({
-        exitCode: 1,
-        timedOut: false,
-        durationMs: Date.now() - startMs,
-        sessionId,
-        transcriptPath: options.transcriptPath,
+          exitCode: 1,
+          timedOut: false,
+          durationMs: Date.now() - startMs,
+          sessionId,
+          transcriptPath: options.transcriptPath,
           stderrExcerpt: err.message,
         });
       });
