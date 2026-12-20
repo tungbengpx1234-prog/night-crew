@@ -194,8 +194,6 @@ export function stringifyParsedURL(parsed: Partial<ParsedURL>): string {
   return proto + auth + host + pathname + search + hash;
 }
 
-const FILENAME_STRICT_REGEX = /\/([^/]+\.[^/]+)$/;
-const FILENAME_REGEX = /\/([^/]+)$/;
 
 /**
  * Parses a URL and returns last segment in path as filename.
@@ -222,8 +220,16 @@ export function parseFilename(
   opts?: { strict?: boolean },
 ): string | undefined {
   const { pathname } = parseURL(input);
-  const matches = opts?.strict
-    ? pathname.match(FILENAME_STRICT_REGEX)
-    : pathname.match(FILENAME_REGEX);
-  return matches ? matches[1] : undefined;
+  if (opts?.strict) {
+    const segment = pathname.slice(pathname.lastIndexOf("/") + 1);
+    const dot = segment.lastIndexOf(".");
+    return dot > 0 && dot < segment.length - 1 ? segment : undefined;
+  }
+
+  const lastSlash = pathname.lastIndexOf("/");
+  if (lastSlash < 0 || lastSlash === pathname.length - 1) {
+    return undefined;
+  }
+
+  return pathname.slice(lastSlash + 1);
 }
