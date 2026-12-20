@@ -155,7 +155,7 @@ export async function runTirionFix(options: TirionExecOptions): Promise<TirionRu
   );
   const args = ["--cd", options.worktreePath];
   if (options.instructionsFile) {
-    args.push("--instructions", options.instructionsFile);
+    args.push("--instructions-file", options.instructionsFile);
   }
   args.push(
     "--format",
