@@ -73,7 +73,7 @@ node dist/cli.js status --run-dir runs
 # Regenerate Markdown + HTML Morning Reports
 node dist/cli.js report --run-dir runs
 
-# Run continuous 6+ hour overnight shift under the crash-resilient supervisor
+# Run a 6+ hour unattended overnight shift under the crash-resilient supervisor (auto-resumes after crashes)
 ./scripts/supervise.sh --target target --duration-hours 6.5 --poll-interval 300
 ```
 
@@ -125,8 +125,11 @@ In accordance with the Night Shift hackathon rules, here is the honest list of t
 - **Public Repository**: https://github.com/tungbengpx1234-prog/night-crew
 - **Tirion Development Sessions**: [`docs/tirion-sessions/`](./docs/tirion-sessions/)
 - **Pull-the-Plug Rehearsal Log**: [`runs/rehearsal-pull-the-plug.log`](./runs/rehearsal-pull-the-plug.log)
-- **SonarQube Cloud Dashboard**: _Pending Phase 3 connection (`tungbengpx1234-prog_night-crew`)_
-- **6+ Hour Continuous Unattended Run Log**: _Pending Phase 3 overnight shift (`runs/night-shift.log`)_
+- **SonarQube Cloud Dashboard**: [sonarcloud.io — tungbengpx1234-prog_night-crew](https://sonarcloud.io/project/overview?id=tungbengpx1234-prog_night-crew). GitHub Actions CI on `main` (commit `9f19874`) ran the SonarQube Cloud scan and the **Quality Gate passed (`OK`)**: 85.6% coverage, 0 bugs, 0 vulnerabilities, 0 security hotspots, 0.0% duplication. **Note:** during the overnight shift itself, the in-process Sonar gate was **`OFFLINE_SKIPPED`** on every check (the gate is skipped when `SONAR_PROJECT_KEY` is not configured or SonarQube cannot be reached; the Scout likewise found 0 findings from SonarQube and all 5 from local ESLint); the morning report records this honestly. The passing gate above comes from CI, not from the shift.
+- **Overnight Shift Run Log (6.2h window, interrupted twice and resumed)**: [`runs/night-shift.log`](./runs/night-shift.log), final reports [`runs/morning-report.md`](./runs/morning-report.md) / [`runs/morning-report.html`](./runs/morning-report.html), Tirion transcripts [`runs/tirion/`](./runs/tirion/), verified patch [`runs/patches/`](./runs/patches/).
+  - Shift `shift-2026-12-19T09-13-59-232Z` ran from **19 Dec 2026 16:13:59 (UTC+7)** to **20 Dec 2026 03:27:57 (UTC+7)** and finished with status **COMPLETED** after 3 overnight watch cycles.
+  - It was **not one uninterrupted run**. The machine ran out of memory twice on 19 Dec (about 16:34 and about 20:58 UTC+7) and the shift was resumed afterwards. The log records the first recovery at 16:50:18 (UTC+7) as `RESUMED from checkpoint` (morning report: resumes = 1). The second interruption shows up as a stall in the Tirion transcript for `src/webhook.ts` (attempt r4), with no Tirion activity from 19:40 to 22:37 (UTC+7); the Night Crew process itself kept running and did not log a second resume.
+  - Honest results: **1 fix verified and committed** (`src/currency.ts`, commit `f2fbd7e` on local branch `night-crew/fix-eslint-src-currency-ts`, test + typecheck + lint PASS), **16 attempts rolled back** (mostly lint failures; `src/webhook.ts` also failed typecheck; `invoice.ts` r4 ended with Tirion timing out), out of 17 tasks over 18 attempts.
 - **Demo Video (<=3 min)**: _Pending Phase 4 recording_
 
 ## License

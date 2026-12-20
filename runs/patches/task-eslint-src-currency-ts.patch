@@ -1,0 +1,39 @@
+From f2fbd7e5b5cd26a5a8220ec81bf7f9b25093645a Mon Sep 17 00:00:00 2001
+From: Tung Luu <tungbengpx1@gmail.com>
+Date: Sat, 19 Dec 2026 09:28:44 +0000
+Subject: [PATCH] fix(night-crew): resolve 4 issue(s) in src/currency.ts
+
+
+diff --git a/target/src/currency.ts b/target/src/currency.ts
+index 1771d63..7b4b2b4 100644
+--- a/target/src/currency.ts
++++ b/target/src/currency.ts
+@@ -5,10 +5,9 @@ export interface LineItem {
+ }
+ 
+ export function calculateSubtotalCents(items: LineItem[]): number {
+-  var total = 0;
+-  const legacyRate = 1.0;
++  let total = 0;
+   for (const item of items) {
+-    if (item.quantity == 0) {
++    if (item.quantity === 0) {
+       continue;
+     }
+     total += item.unitCents * item.quantity;
+@@ -17,7 +16,7 @@ export function calculateSubtotalCents(items: LineItem[]): number {
+ }
+ 
+ export function applyTaxCents(subtotalCents: number, taxRatePercent: number): number {
+-  if (taxRatePercent == 0) {
++  if (taxRatePercent === 0) {
+     return subtotalCents;
+   }
+   return Math.round(subtotalCents * (1 + taxRatePercent / 100));
+@@ -26,4 +25,4 @@ export function applyTaxCents(subtotalCents: number, taxRatePercent: number): nu
+ export function formatUsd(cents: number): string {
+   const dollars = (cents / 100).toFixed(2);
+   return `$${dollars}`;
+-}
++}
+\ No newline at end of file

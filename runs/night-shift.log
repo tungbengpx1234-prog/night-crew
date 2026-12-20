@@ -1,0 +1,148 @@
+[2026-12-19 16:13:59 UTC+7 | 2026-12-19T09:13:59.232Z] [system] Started new Night Crew shift shift-2026-12-19T09-13-59-232Z targeting /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/target
+[2026-12-19 16:13:59 UTC+7 | 2026-12-19T09:13:59.261Z] [scout] Scanning /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/target (SonarQube Cloud + local ESLint)...
+[2026-12-19 16:14:00 UTC+7 | 2026-12-19T09:14:00.154Z] [scout] Found 5 file group(s): 0 from SonarQube, 5 from local scanner.
+[2026-12-19 16:14:00 UTC+7 | 2026-12-19T09:14:00.159Z] [planner] Prioritized 5 task(s): task-eslint-src-webhook-ts(60), task-eslint-src-currency-ts(55), task-eslint-src-retry-ts(55), task-eslint-src-invoice-ts(50), task-eslint-src-report-ts(50)
+[2026-12-19 16:14:00 UTC+7 | 2026-12-19T09:14:00.164Z] [system] Shift window: 6.2h unattended; deadline 2026-12-19T15:26:00.164Z (~372m remaining).
+[2026-12-19 16:14:00 UTC+7 | 2026-12-19T09:14:00.169Z] [fixer] Starting task-eslint-src-webhook-ts (attempt 1) on branch night-crew/fix-eslint-src-webhook-ts for src/webhook.ts
+[2026-12-19 16:20:28 UTC+7 | 2026-12-19T09:20:28.904Z] [fixer] Tirion finished task-eslint-src-webhook-ts: exit=0 session=sess_d011f715b9527dc3 duration=389s changedFiles=1
+[2026-12-19 16:20:28 UTC+7 | 2026-12-19T09:20:28.913Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-webhook-ts...
+[2026-12-19 16:20:31 UTC+7 | 2026-12-19T09:20:31.610Z] [verifier] Checks for task-eslint-src-webhook-ts: test=PASS typecheck=FAIL lint=FAIL sonar=OFFLINE_SKIPPED
+[2026-12-19 16:20:31 UTC+7 | 2026-12-19T09:20:31.611Z] [verifier] Rolling back task-eslint-src-webhook-ts: Verification failed: typecheck (exit 2), lint (exit 1)
+[2026-12-19 16:20:31 UTC+7 | 2026-12-19T09:20:31.634Z] [fixer] Starting task-eslint-src-currency-ts (attempt 1) on branch night-crew/fix-eslint-src-currency-ts for src/currency.ts
+[2026-12-19 16:28:40 UTC+7 | 2026-12-19T09:28:40.977Z] [fixer] Tirion finished task-eslint-src-currency-ts: exit=0 session=sess_32b50046f7b7ec85 duration=489s changedFiles=1
+[2026-12-19 16:28:40 UTC+7 | 2026-12-19T09:28:40.986Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-currency-ts...
+[2026-12-19 16:28:44 UTC+7 | 2026-12-19T09:28:44.222Z] [verifier] Checks for task-eslint-src-currency-ts: test=PASS typecheck=PASS lint=PASS sonar=OFFLINE_SKIPPED
+[2026-12-19 16:28:44 UTC+7 | 2026-12-19T09:28:44.247Z] [verifier] Verified & recorded task-eslint-src-currency-ts: commit=f2fbd7e mode=local-branch pr=local-branch
+[2026-12-19 16:28:44 UTC+7 | 2026-12-19T09:28:44.268Z] [fixer] Starting task-eslint-src-retry-ts (attempt 1) on branch night-crew/fix-eslint-src-retry-ts for src/retry.ts
+[2026-12-19 16:34:06 UTC+7 | 2026-12-19T09:34:06.827Z] [fixer] Tirion finished task-eslint-src-retry-ts: exit=0 session=sess_fbba19718e4db14f duration=323s changedFiles=1
+[2026-12-19 16:34:06 UTC+7 | 2026-12-19T09:34:06.846Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-retry-ts...
+[2026-12-19 16:34:09 UTC+7 | 2026-12-19T09:34:09.828Z] [verifier] Checks for task-eslint-src-retry-ts: test=PASS typecheck=PASS lint=FAIL sonar=OFFLINE_SKIPPED
+[2026-12-19 16:34:09 UTC+7 | 2026-12-19T09:34:09.828Z] [verifier] Rolling back task-eslint-src-retry-ts: Verification failed: lint (exit 1)
+[2026-12-19 16:34:09 UTC+7 | 2026-12-19T09:34:09.852Z] [fixer] Starting task-eslint-src-invoice-ts (attempt 1) on branch night-crew/fix-eslint-src-invoice-ts for src/invoice.ts
+[2026-12-19 16:50:18 UTC+7 | 2026-12-19T09:50:18.037Z] [system] Cleaned 1 stale git worktree(s) left from prior run.
+[2026-12-19 16:50:18 UTC+7 | 2026-12-19T09:50:18.041Z] [system] RESUMED from checkpoint: shift=shift-2026-12-19T09-13-59-232Z completed=3 skipped=[task-eslint-src-webhook-ts,task-eslint-src-currency-ts,task-eslint-src-retry-ts] recovered_in_flight=[task-eslint-src-invoice-ts] resuming=task-eslint-src-invoice-ts
+[2026-12-19 16:50:18 UTC+7 | 2026-12-19T09:50:18.041Z] [system] Shift window: 6.2h unattended; deadline 2026-12-19T15:26:00.164Z (~336m remaining).
+[2026-12-19 16:50:18 UTC+7 | 2026-12-19T09:50:18.042Z] [system] Skipping already-finished task task-eslint-src-webhook-ts (state=failed_rolled_back)
+[2026-12-19 16:50:18 UTC+7 | 2026-12-19T09:50:18.042Z] [system] Skipping already-finished task task-eslint-src-currency-ts (state=completed)
+[2026-12-19 16:50:18 UTC+7 | 2026-12-19T09:50:18.042Z] [system] Skipping already-finished task task-eslint-src-retry-ts (state=failed_rolled_back)
+[2026-12-19 16:50:18 UTC+7 | 2026-12-19T09:50:18.080Z] [fixer] Starting task-eslint-src-invoice-ts (attempt 2) on branch night-crew/fix-eslint-src-invoice-ts for src/invoice.ts
+[2026-12-19 16:56:14 UTC+7 | 2026-12-19T09:56:14.693Z] [fixer] Tirion finished task-eslint-src-invoice-ts: exit=0 session=sess_e807983c6f151989 duration=357s changedFiles=1
+[2026-12-19 16:56:14 UTC+7 | 2026-12-19T09:56:14.703Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-invoice-ts...
+[2026-12-19 16:56:17 UTC+7 | 2026-12-19T09:56:17.270Z] [verifier] Checks for task-eslint-src-invoice-ts: test=PASS typecheck=PASS lint=FAIL sonar=OFFLINE_SKIPPED
+[2026-12-19 16:56:17 UTC+7 | 2026-12-19T09:56:17.271Z] [verifier] Rolling back task-eslint-src-invoice-ts: Verification failed: lint (exit 1)
+[2026-12-19 16:56:17 UTC+7 | 2026-12-19T09:56:17.294Z] [fixer] Starting task-eslint-src-report-ts (attempt 1) on branch night-crew/fix-eslint-src-report-ts for src/report.ts
+[2026-12-19 17:00:57 UTC+7 | 2026-12-19T10:00:57.149Z] [fixer] Tirion finished task-eslint-src-report-ts: exit=0 session=sess_737eba28ef4bb539 duration=280s changedFiles=1
+[2026-12-19 17:00:57 UTC+7 | 2026-12-19T10:00:57.153Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-report-ts...
+[2026-12-19 17:00:59 UTC+7 | 2026-12-19T10:00:59.825Z] [verifier] Checks for task-eslint-src-report-ts: test=PASS typecheck=PASS lint=FAIL sonar=OFFLINE_SKIPPED
+[2026-12-19 17:00:59 UTC+7 | 2026-12-19T10:00:59.825Z] [verifier] Rolling back task-eslint-src-report-ts: Verification failed: lint (exit 1)
+[2026-12-19 17:00:59 UTC+7 | 2026-12-19T10:00:59.837Z] [watch] Overnight watch cycle #1: heartbeat; re-scanning findings & SonarQube gate (OFFLINE_SKIPPED); ~325m remaining in shift.
+[2026-12-19 17:01:02 UTC+7 | 2026-12-19T10:01:02.341Z] [audit] Health audit #1 on target/: test=PASS typecheck=PASS lint=FAIL(exit 1) sonar=OFFLINE_SKIPPED
+[2026-12-19 17:01:02 UTC+7 | 2026-12-19T10:01:02.348Z] [scout] Scanning /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/target (SonarQube Cloud + local ESLint)...
+[2026-12-19 17:01:03 UTC+7 | 2026-12-19T10:01:03.238Z] [scout] Found 5 file group(s): 0 from SonarQube, 5 from local scanner.
+[2026-12-19 17:01:03 UTC+7 | 2026-12-19T10:01:03.244Z] [planner] Prioritized 5 task(s): task-eslint-src-webhook-ts(60), task-eslint-src-currency-ts(55), task-eslint-src-retry-ts(55), task-eslint-src-invoice-ts(50), task-eslint-src-report-ts(50)
+[2026-12-19 17:01:03 UTC+7 | 2026-12-19T10:01:03.247Z] [watch] Cycle #1 plan: 5 finding group(s) scanned, 1 already fixed & verified, 4 queued (new or retry), 4 pending.
+[2026-12-19 17:01:03 UTC+7 | 2026-12-19T10:01:03.247Z] [system] Skipping already-finished task task-eslint-src-webhook-ts (state=failed_rolled_back)
+[2026-12-19 17:01:03 UTC+7 | 2026-12-19T10:01:03.252Z] [fixer] Starting task-eslint-src-webhook-ts-r2 (attempt 1) on branch night-crew/fix-eslint-src-webhook-ts-r2 for src/webhook.ts
+[2026-12-19 17:06:48 UTC+7 | 2026-12-19T10:06:48.990Z] [fixer] Tirion finished task-eslint-src-webhook-ts-r2: exit=0 session=sess_e1c3decae154ba1d duration=346s changedFiles=1
+[2026-12-19 17:06:48 UTC+7 | 2026-12-19T10:06:48.995Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-webhook-ts-r2...
+[2026-12-19 17:06:51 UTC+7 | 2026-12-19T10:06:51.479Z] [verifier] Checks for task-eslint-src-webhook-ts-r2: test=PASS typecheck=FAIL lint=FAIL sonar=OFFLINE_SKIPPED
+[2026-12-19 17:06:51 UTC+7 | 2026-12-19T10:06:51.479Z] [verifier] Rolling back task-eslint-src-webhook-ts-r2: Verification failed: typecheck (exit 2), lint (exit 1)
+[2026-12-19 17:06:51 UTC+7 | 2026-12-19T10:06:51.491Z] [system] Skipping already-finished task task-eslint-src-currency-ts (state=completed)
+[2026-12-19 17:06:51 UTC+7 | 2026-12-19T10:06:51.491Z] [system] Skipping already-finished task task-eslint-src-retry-ts (state=failed_rolled_back)
+[2026-12-19 17:06:51 UTC+7 | 2026-12-19T10:06:51.497Z] [fixer] Starting task-eslint-src-retry-ts-r2 (attempt 1) on branch night-crew/fix-eslint-src-retry-ts-r2 for src/retry.ts
+[2026-12-19 17:11:21 UTC+7 | 2026-12-19T10:11:21.557Z] [fixer] Tirion finished task-eslint-src-retry-ts-r2: exit=0 session=sess_7a1986a9f4d5a1b3 duration=270s changedFiles=1
+[2026-12-19 17:11:21 UTC+7 | 2026-12-19T10:11:21.561Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-retry-ts-r2...
+[2026-12-19 17:11:24 UTC+7 | 2026-12-19T10:11:24.016Z] [verifier] Checks for task-eslint-src-retry-ts-r2: test=PASS typecheck=PASS lint=FAIL sonar=OFFLINE_SKIPPED
+[2026-12-19 17:11:24 UTC+7 | 2026-12-19T10:11:24.016Z] [verifier] Rolling back task-eslint-src-retry-ts-r2: Verification failed: lint (exit 1)
+[2026-12-19 17:11:24 UTC+7 | 2026-12-19T10:11:24.028Z] [system] Skipping already-finished task task-eslint-src-invoice-ts (state=failed_rolled_back)
+[2026-12-19 17:11:24 UTC+7 | 2026-12-19T10:11:24.032Z] [fixer] Starting task-eslint-src-invoice-ts-r2 (attempt 1) on branch night-crew/fix-eslint-src-invoice-ts-r2 for src/invoice.ts
+[2026-12-19 17:16:26 UTC+7 | 2026-12-19T10:16:26.495Z] [fixer] Tirion finished task-eslint-src-invoice-ts-r2: exit=0 session=sess_4016f6a6dea07405 duration=302s changedFiles=1
+[2026-12-19 17:16:26 UTC+7 | 2026-12-19T10:16:26.499Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-invoice-ts-r2...
+[2026-12-19 17:16:29 UTC+7 | 2026-12-19T10:16:29.120Z] [verifier] Checks for task-eslint-src-invoice-ts-r2: test=PASS typecheck=PASS lint=FAIL sonar=OFFLINE_SKIPPED
+[2026-12-19 17:16:29 UTC+7 | 2026-12-19T10:16:29.120Z] [verifier] Rolling back task-eslint-src-invoice-ts-r2: Verification failed: lint (exit 1)
+[2026-12-19 17:16:29 UTC+7 | 2026-12-19T10:16:29.135Z] [system] Skipping already-finished task task-eslint-src-report-ts (state=failed_rolled_back)
+[2026-12-19 17:16:29 UTC+7 | 2026-12-19T10:16:29.142Z] [fixer] Starting task-eslint-src-report-ts-r2 (attempt 1) on branch night-crew/fix-eslint-src-report-ts-r2 for src/report.ts
+[2026-12-19 17:21:35 UTC+7 | 2026-12-19T10:21:35.975Z] [fixer] Tirion finished task-eslint-src-report-ts-r2: exit=0 session=sess_a7b897f320fb1d54 duration=307s changedFiles=1
+[2026-12-19 17:21:35 UTC+7 | 2026-12-19T10:21:35.979Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-report-ts-r2...
+[2026-12-19 17:21:38 UTC+7 | 2026-12-19T10:21:38.575Z] [verifier] Checks for task-eslint-src-report-ts-r2: test=PASS typecheck=PASS lint=FAIL sonar=OFFLINE_SKIPPED
+[2026-12-19 17:21:38 UTC+7 | 2026-12-19T10:21:38.575Z] [verifier] Rolling back task-eslint-src-report-ts-r2: Verification failed: lint (exit 1)
+[2026-12-19 17:21:38 UTC+7 | 2026-12-19T10:21:38.589Z] [reporter] Interim morning report updated (cycle 1): completed=1/9, failed=8.
+[2026-12-19 17:21:38 UTC+7 | 2026-12-19T10:21:38.589Z] [watch] Cycle #1 done; sleeping 300s before next heartbeat.
+[2026-12-19 17:26:38 UTC+7 | 2026-12-19T10:26:38.650Z] [watch] Overnight watch cycle #2: heartbeat; re-scanning findings & SonarQube gate (OFFLINE_SKIPPED); ~299m remaining in shift.
+[2026-12-19 17:26:41 UTC+7 | 2026-12-19T10:26:41.227Z] [audit] Health audit #2 on target/: test=PASS typecheck=PASS lint=FAIL(exit 1) sonar=OFFLINE_SKIPPED
+[2026-12-19 17:26:41 UTC+7 | 2026-12-19T10:26:41.235Z] [scout] Scanning /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/target (SonarQube Cloud + local ESLint)...
+[2026-12-19 17:26:42 UTC+7 | 2026-12-19T10:26:42.106Z] [scout] Found 5 file group(s): 0 from SonarQube, 5 from local scanner.
+[2026-12-19 17:26:42 UTC+7 | 2026-12-19T10:26:42.109Z] [planner] Prioritized 5 task(s): task-eslint-src-webhook-ts(60), task-eslint-src-currency-ts(55), task-eslint-src-retry-ts(55), task-eslint-src-invoice-ts(50), task-eslint-src-report-ts(50)
+[2026-12-19 17:26:42 UTC+7 | 2026-12-19T10:26:42.112Z] [watch] Cycle #2 plan: 5 finding group(s) scanned, 1 already fixed & verified, 4 queued (new or retry), 4 pending.
+[2026-12-19 17:26:42 UTC+7 | 2026-12-19T10:26:42.113Z] [system] Skipping already-finished task task-eslint-src-webhook-ts (state=failed_rolled_back)
+[2026-12-19 17:26:42 UTC+7 | 2026-12-19T10:26:42.113Z] [system] Skipping already-finished task task-eslint-src-webhook-ts-r2 (state=failed_rolled_back)
+[2026-12-19 17:26:42 UTC+7 | 2026-12-19T10:26:42.117Z] [fixer] Starting task-eslint-src-webhook-ts-r3 (attempt 1) on branch night-crew/fix-eslint-src-webhook-ts-r3 for src/webhook.ts
+[2026-12-19 17:32:43 UTC+7 | 2026-12-19T10:32:43.175Z] [fixer] Tirion finished task-eslint-src-webhook-ts-r3: exit=0 session=sess_ef3d5623558d8377 duration=361s changedFiles=1
+[2026-12-19 17:32:43 UTC+7 | 2026-12-19T10:32:43.182Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-webhook-ts-r3...
+[2026-12-19 17:32:45 UTC+7 | 2026-12-19T10:32:45.630Z] [verifier] Checks for task-eslint-src-webhook-ts-r3: test=PASS typecheck=FAIL lint=FAIL sonar=OFFLINE_SKIPPED
+[2026-12-19 17:32:45 UTC+7 | 2026-12-19T10:32:45.630Z] [verifier] Rolling back task-eslint-src-webhook-ts-r3: Verification failed: typecheck (exit 2), lint (exit 1)
+[2026-12-19 17:32:45 UTC+7 | 2026-12-19T10:32:45.642Z] [system] Skipping already-finished task task-eslint-src-currency-ts (state=completed)
+[2026-12-19 17:32:45 UTC+7 | 2026-12-19T10:32:45.642Z] [system] Skipping already-finished task task-eslint-src-retry-ts (state=failed_rolled_back)
+[2026-12-19 17:32:45 UTC+7 | 2026-12-19T10:32:45.642Z] [system] Skipping already-finished task task-eslint-src-retry-ts-r2 (state=failed_rolled_back)
+[2026-12-19 17:32:45 UTC+7 | 2026-12-19T10:32:45.649Z] [fixer] Starting task-eslint-src-retry-ts-r3 (attempt 1) on branch night-crew/fix-eslint-src-retry-ts-r3 for src/retry.ts
+[2026-12-19 18:12:33 UTC+7 | 2026-12-19T11:12:33.732Z] [fixer] Tirion finished task-eslint-src-retry-ts-r3: exit=0 session=sess_089671d965d41210 duration=2388s changedFiles=1
+[2026-12-19 18:12:33 UTC+7 | 2026-12-19T11:12:33.749Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-retry-ts-r3...
+[2026-12-19 18:12:36 UTC+7 | 2026-12-19T11:12:36.678Z] [verifier] Checks for task-eslint-src-retry-ts-r3: test=PASS typecheck=PASS lint=FAIL sonar=OFFLINE_SKIPPED
+[2026-12-19 18:12:36 UTC+7 | 2026-12-19T11:12:36.678Z] [verifier] Rolling back task-eslint-src-retry-ts-r3: Verification failed: lint (exit 1)
+[2026-12-19 18:12:36 UTC+7 | 2026-12-19T11:12:36.696Z] [system] Skipping already-finished task task-eslint-src-invoice-ts (state=failed_rolled_back)
+[2026-12-19 18:12:36 UTC+7 | 2026-12-19T11:12:36.696Z] [system] Skipping already-finished task task-eslint-src-invoice-ts-r2 (state=failed_rolled_back)
+[2026-12-19 18:12:36 UTC+7 | 2026-12-19T11:12:36.708Z] [fixer] Starting task-eslint-src-invoice-ts-r3 (attempt 1) on branch night-crew/fix-eslint-src-invoice-ts-r3 for src/invoice.ts
+[2026-12-19 19:08:35 UTC+7 | 2026-12-19T12:08:35.127Z] [fixer] Tirion finished task-eslint-src-invoice-ts-r3: exit=0 session=sess_408c05aaa6d3a203 duration=3358s changedFiles=1
+[2026-12-19 19:08:35 UTC+7 | 2026-12-19T12:08:35.147Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-invoice-ts-r3...
+[2026-12-19 19:08:38 UTC+7 | 2026-12-19T12:08:38.239Z] [verifier] Checks for task-eslint-src-invoice-ts-r3: test=PASS typecheck=PASS lint=FAIL sonar=OFFLINE_SKIPPED
+[2026-12-19 19:08:38 UTC+7 | 2026-12-19T12:08:38.239Z] [verifier] Rolling back task-eslint-src-invoice-ts-r3: Verification failed: lint (exit 1)
+[2026-12-19 19:08:38 UTC+7 | 2026-12-19T12:08:38.255Z] [system] Skipping already-finished task task-eslint-src-report-ts (state=failed_rolled_back)
+[2026-12-19 19:08:38 UTC+7 | 2026-12-19T12:08:38.255Z] [system] Skipping already-finished task task-eslint-src-report-ts-r2 (state=failed_rolled_back)
+[2026-12-19 19:08:38 UTC+7 | 2026-12-19T12:08:38.267Z] [fixer] Starting task-eslint-src-report-ts-r3 (attempt 1) on branch night-crew/fix-eslint-src-report-ts-r3 for src/report.ts
+[2026-12-19 19:15:30 UTC+7 | 2026-12-19T12:15:30.178Z] [fixer] Tirion finished task-eslint-src-report-ts-r3: exit=0 session=sess_23cebbe7161ef0d2 duration=412s changedFiles=1
+[2026-12-19 19:15:30 UTC+7 | 2026-12-19T12:15:30.185Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-report-ts-r3...
+[2026-12-19 19:15:32 UTC+7 | 2026-12-19T12:15:32.912Z] [verifier] Checks for task-eslint-src-report-ts-r3: test=PASS typecheck=PASS lint=FAIL sonar=OFFLINE_SKIPPED
+[2026-12-19 19:15:32 UTC+7 | 2026-12-19T12:15:32.912Z] [verifier] Rolling back task-eslint-src-report-ts-r3: Verification failed: lint (exit 1)
+[2026-12-19 19:15:32 UTC+7 | 2026-12-19T12:15:32.926Z] [reporter] Interim morning report updated (cycle 2): completed=1/13, failed=12.
+[2026-12-19 19:15:32 UTC+7 | 2026-12-19T12:15:32.926Z] [watch] Cycle #2 done; sleeping 300s before next heartbeat.
+[2026-12-19 19:34:17 UTC+7 | 2026-12-19T12:34:17.142Z] [watch] Overnight watch cycle #3: heartbeat; re-scanning findings & SonarQube gate (OFFLINE_SKIPPED); ~172m remaining in shift.
+[2026-12-19 19:34:20 UTC+7 | 2026-12-19T12:34:20.485Z] [audit] Health audit #3 on target/: test=PASS typecheck=PASS lint=FAIL(exit 1) sonar=OFFLINE_SKIPPED
+[2026-12-19 19:34:20 UTC+7 | 2026-12-19T12:34:20.514Z] [scout] Scanning /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/target (SonarQube Cloud + local ESLint)...
+[2026-12-19 19:34:21 UTC+7 | 2026-12-19T12:34:21.507Z] [scout] Found 5 file group(s): 0 from SonarQube, 5 from local scanner.
+[2026-12-19 19:34:21 UTC+7 | 2026-12-19T12:34:21.512Z] [planner] Prioritized 5 task(s): task-eslint-src-webhook-ts(60), task-eslint-src-currency-ts(55), task-eslint-src-retry-ts(55), task-eslint-src-invoice-ts(50), task-eslint-src-report-ts(50)
+[2026-12-19 19:34:21 UTC+7 | 2026-12-19T12:34:21.519Z] [watch] Cycle #3 plan: 5 finding group(s) scanned, 1 already fixed & verified, 4 queued (new or retry), 4 pending.
+[2026-12-19 19:34:21 UTC+7 | 2026-12-19T12:34:21.519Z] [system] Skipping already-finished task task-eslint-src-webhook-ts (state=failed_rolled_back)
+[2026-12-19 19:34:21 UTC+7 | 2026-12-19T12:34:21.520Z] [system] Skipping already-finished task task-eslint-src-webhook-ts-r2 (state=failed_rolled_back)
+[2026-12-19 19:34:21 UTC+7 | 2026-12-19T12:34:21.520Z] [system] Skipping already-finished task task-eslint-src-webhook-ts-r3 (state=failed_rolled_back)
+[2026-12-19 19:34:21 UTC+7 | 2026-12-19T12:34:21.526Z] [fixer] Starting task-eslint-src-webhook-ts-r4 (attempt 1) on branch night-crew/fix-eslint-src-webhook-ts-r4 for src/webhook.ts
+[2026-12-19 22:38:36 UTC+7 | 2026-12-19T15:38:36.755Z] [fixer] Tirion finished task-eslint-src-webhook-ts-r4: exit=0 session=sess_df5c15664b28aab2 duration=11055s changedFiles=1
+[2026-12-19 22:38:36 UTC+7 | 2026-12-19T15:38:36.770Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-webhook-ts-r4...
+[2026-12-19 22:38:39 UTC+7 | 2026-12-19T15:38:39.779Z] [verifier] Checks for task-eslint-src-webhook-ts-r4: test=PASS typecheck=FAIL lint=FAIL sonar=OFFLINE_SKIPPED
+[2026-12-19 22:38:39 UTC+7 | 2026-12-19T15:38:39.779Z] [verifier] Rolling back task-eslint-src-webhook-ts-r4: Verification failed: typecheck (exit 2), lint (exit 1)
+[2026-12-19 22:38:39 UTC+7 | 2026-12-19T15:38:39.798Z] [system] Skipping already-finished task task-eslint-src-currency-ts (state=completed)
+[2026-12-19 22:38:39 UTC+7 | 2026-12-19T15:38:39.798Z] [system] Skipping already-finished task task-eslint-src-retry-ts (state=failed_rolled_back)
+[2026-12-19 22:38:39 UTC+7 | 2026-12-19T15:38:39.798Z] [system] Skipping already-finished task task-eslint-src-retry-ts-r2 (state=failed_rolled_back)
+[2026-12-19 22:38:39 UTC+7 | 2026-12-19T15:38:39.798Z] [system] Skipping already-finished task task-eslint-src-retry-ts-r3 (state=failed_rolled_back)
+[2026-12-19 22:38:39 UTC+7 | 2026-12-19T15:38:39.814Z] [fixer] Starting task-eslint-src-retry-ts-r4 (attempt 1) on branch night-crew/fix-eslint-src-retry-ts-r4 for src/retry.ts
+[2026-12-20 00:06:44 UTC+7 | 2026-12-19T17:06:44.209Z] [fixer] Tirion finished task-eslint-src-retry-ts-r4: exit=0 session=sess_c1aff31faefb24ef duration=5284s changedFiles=1
+[2026-12-20 00:06:44 UTC+7 | 2026-12-19T17:06:44.234Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-retry-ts-r4...
+[2026-12-20 00:06:47 UTC+7 | 2026-12-19T17:06:47.208Z] [verifier] Checks for task-eslint-src-retry-ts-r4: test=PASS typecheck=PASS lint=FAIL sonar=OFFLINE_SKIPPED
+[2026-12-20 00:06:47 UTC+7 | 2026-12-19T17:06:47.209Z] [verifier] Rolling back task-eslint-src-retry-ts-r4: Verification failed: lint (exit 1)
+[2026-12-20 00:06:47 UTC+7 | 2026-12-19T17:06:47.226Z] [system] Skipping already-finished task task-eslint-src-invoice-ts (state=failed_rolled_back)
+[2026-12-20 00:06:47 UTC+7 | 2026-12-19T17:06:47.226Z] [system] Skipping already-finished task task-eslint-src-invoice-ts-r2 (state=failed_rolled_back)
+[2026-12-20 00:06:47 UTC+7 | 2026-12-19T17:06:47.226Z] [system] Skipping already-finished task task-eslint-src-invoice-ts-r3 (state=failed_rolled_back)
+[2026-12-20 00:06:47 UTC+7 | 2026-12-19T17:06:47.241Z] [fixer] Starting task-eslint-src-invoice-ts-r4 (attempt 1) on branch night-crew/fix-eslint-src-invoice-ts-r4 for src/invoice.ts
+[2026-12-20 01:58:44 UTC+7 | 2026-12-19T18:58:44.406Z] [fixer] Tirion finished task-eslint-src-invoice-ts-r4: exit=143 session=sess_4f1855d5ae7da113 duration=6717s changedFiles=1
+[2026-12-20 01:58:44 UTC+7 | 2026-12-19T18:58:44.460Z] [verifier] Rolling back task-eslint-src-invoice-ts-r4: Tirion timed out after 900s
+[2026-12-20 01:58:44 UTC+7 | 2026-12-19T18:58:44.519Z] [system] Skipping already-finished task task-eslint-src-report-ts (state=failed_rolled_back)
+[2026-12-20 01:58:44 UTC+7 | 2026-12-19T18:58:44.519Z] [system] Skipping already-finished task task-eslint-src-report-ts-r2 (state=failed_rolled_back)
+[2026-12-20 01:58:44 UTC+7 | 2026-12-19T18:58:44.519Z] [system] Skipping already-finished task task-eslint-src-report-ts-r3 (state=failed_rolled_back)
+[2026-12-20 01:58:44 UTC+7 | 2026-12-19T18:58:44.560Z] [fixer] Starting task-eslint-src-report-ts-r4 (attempt 1) on branch night-crew/fix-eslint-src-report-ts-r4 for src/report.ts
+[2026-12-20 03:27:46 UTC+7 | 2026-12-19T20:27:46.119Z] [fixer] Tirion finished task-eslint-src-report-ts-r4: exit=0 session=sess_54a1e6840218caf5 duration=5341s changedFiles=1
+[2026-12-20 03:27:46 UTC+7 | 2026-12-19T20:27:46.147Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-eslint-src-report-ts-r4...
+[2026-12-20 03:27:49 UTC+7 | 2026-12-19T20:27:49.397Z] [verifier] Checks for task-eslint-src-report-ts-r4: test=PASS typecheck=PASS lint=FAIL sonar=OFFLINE_SKIPPED
+[2026-12-20 03:27:49 UTC+7 | 2026-12-19T20:27:49.397Z] [verifier] Rolling back task-eslint-src-report-ts-r4: Verification failed: lint (exit 1)
+[2026-12-20 03:27:49 UTC+7 | 2026-12-19T20:27:49.414Z] [reporter] Interim morning report updated (cycle 3): completed=1/17, failed=16.
+[2026-12-20 03:27:49 UTC+7 | 2026-12-19T20:27:49.414Z] [watch] Shift window reached its deadline after 3 overnight watch cycle(s).
+[2026-12-20 03:27:57 UTC+7 | 2026-12-19T20:27:57.746Z] [reporter] Morning report written: /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/runs/morning-report.md and /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/runs/morning-report.html (completed=1/17, failed=16, resumed=true)
+Shift shift-2026-12-19T09-13-59-232Z finished with status=completed. Report: /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/runs/morning-report.md
