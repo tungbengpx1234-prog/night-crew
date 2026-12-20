@@ -210,7 +210,7 @@ export function mergeFindingsByFile(findings: Finding[]): Finding[] {
       if (f.source === "sonarqube") {
         existing.finding.source = "sonarqube";
       }
-      const srcLabel = Array.from(existing.sources).sort().reverse().join(" + ");
+      const srcLabel = Array.from(existing.sources).sort((a, b) => b.localeCompare(a)).join(" + ");
       existing.finding.summary = `${existing.finding.details.length} issue(s) in ${f.filePath} (${srcLabel})`;
     }
   }
