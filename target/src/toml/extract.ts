@@ -141,7 +141,7 @@ function parseNumber(
 	if (c === 0x6e /* n */) {
 		if (ctx.s.charCodeAt(++ctx.p) !== 0x61 || ctx.s.charCodeAt(++ctx.p) !== 0x6e)
 			TomlError.x('invalid value', ctx, startPtr)
-		return ctx.p++, NaN
+		return ctx.p++, Number.NaN
 	}
 
 	// Leading zero
