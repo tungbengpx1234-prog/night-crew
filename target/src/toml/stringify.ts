@@ -130,6 +130,8 @@ function stringifyValue(val: any, type: ExtendedType, depth: number, numberAsFlo
 					throw new TypeError('Temporal objects with an IANA timezone are not allowed in Temporal strict mode')
 				}
 			}
+			break
+
 		case 'temporal/uc':
 			if (strictTemporal && val.calendarId !== 'iso8601')
 				throw new TypeError('Temporal objects with a non-default calendar are not allowed in Temporal strict mode')
