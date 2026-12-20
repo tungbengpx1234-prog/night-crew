@@ -240,7 +240,7 @@ function parseIntegerBaseN(
 
 function parseInteger(ctx: ParseContext, str: string, base: NumberBase, startPtr: number) {
 	if (ctx.bi !== true) int: {
-		let val = parseInt(str, base)
+		let val = Number.parseInt(str, base)
 		if (!Number.isSafeInteger(val)) {
 			if (ctx.bi) break int
 			TomlError.x('integer value cannot be represented losslessly', ctx, startPtr)
