@@ -88,6 +88,8 @@ function stringifyValue(val: any, type: ExtendedType, depth: number, numberAsFlo
 			if (val === Infinity) return 'inf'
 			if (val === -Infinity) return '-inf'
 			if (Number.isInteger(val) && (numberAsFloat || !Number.isSafeInteger(val))) return val.toFixed(1)
+			return val.toString()
+
 		case 'bigint':
 		case 'boolean':
 		case 'temporal':
