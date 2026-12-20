@@ -42,7 +42,7 @@ function makeCodeBlock(string: string, line: number, column: number) {
 	let lines = string.split(/\r?\n/)
 	let codeblock = ''
 
-	let numberLen = (Math.log10(line + 1) | 0) + 1
+	let numberLen = Math.trunc(Math.log10(line + 1)) + 1
 
 	for (let i = line - 1; i <= line + 1; i++) {
 		let l = lines[i - 1]
