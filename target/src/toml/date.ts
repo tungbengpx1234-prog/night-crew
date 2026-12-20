@@ -105,7 +105,7 @@ export class TomlDate extends Date {
 		}
 
 		super(date)
-		if (!isNaN(this.getTime())) {
+		if (!Number.isNaN(this.getTime())) {
 			this.#hasDate = hasDate
 			this.#hasTime = hasTime
 			this.#offset = offset
