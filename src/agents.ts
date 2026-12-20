@@ -730,8 +730,8 @@ export async function runFixAndVerifyWorkflow(options: {
 
   const store = await SqliteWorkflowRunStore.open(omegaDbPath);
   const checkpointsDir = resolve(config.runDir, "checkpoints");
-  const runId = `${shiftId}-${task.id}`;
-  const checkpointFile = resolve(checkpointsDir, `${runId}.json`);
+  const baseRunId = `${shiftId}-${task.id}`;
+  const checkpointFile = resolve(checkpointsDir, `${baseRunId}.json`);
 
   const saveCheckpoint = (event: AgentWorkflowStreamEvent): void => {
     if (event.kind !== "workflow.checkpointed") return;
@@ -742,25 +742,44 @@ export async function runFixAndVerifyWorkflow(options: {
   };
 
   try {
+    let savedCheckpoint: AgentWorkflowCheckpoint | null = null;
+    if (existsSync(checkpointFile)) {
+      try {
+        const raw = readFileSync(checkpointFile, "utf8");
+        const parsed = JSON.parse(raw) as AgentWorkflowCheckpoint;
+        // Only resume mid-workflow when Fixer already completed and its worktree is on disk;
+        // if killed before Fixer completed, restart Fixer cleanly on a fresh attempt journal.
+        const fixerCompleted = raw.includes('"fixer"') && raw.includes('"worktreePath"');
+        const expectedWt = resolve(worktreesDir, task.id);
+        if (fixerCompleted && existsSync(expectedWt)) {
+          savedCheckpoint = parsed;
+        } else {
+          rmSync(checkpointFile, { force: true });
+        }
+      } catch {
+        rmSync(checkpointFile, { force: true });
+      }
+    }
+
+    const journalRunId = savedCheckpoint ? baseRunId : `${baseRunId}-a${attempt}`;
     const app = createOmega({
       providers: [createLocalOllamaProvider(config)],
       tools: [fixerTool, verifierTool],
     });
     const runner = new AgentWorkflowRunner({
       runtime: app.runtime,
-      journal: workflowRunStoreToolJournal(store, runId),
+      journal: workflowRunStoreToolJournal(store, journalRunId),
       onEvent: saveCheckpoint,
     });
 
     const input = { input: { taskId: task.id } };
     let out;
-    if (existsSync(checkpointFile)) {
-      const checkpoint = JSON.parse(readFileSync(checkpointFile, "utf8")) as AgentWorkflowCheckpoint;
+    if (savedCheckpoint) {
       logger.log(
         "system",
-        `Resuming Omega workflow ${runId} from superstep checkpoint (finished steps skipped; zero duplicate Tirion calls).`,
+        `Resuming Omega workflow ${baseRunId} from superstep checkpoint (Fixer already completed; skipping straight to Verifier with zero duplicate Tirion calls).`,
       );
-      out = await runner.resume(workflow.workflow, input, { checkpoint });
+      out = await runner.resume(workflow.workflow, input, { checkpoint: savedCheckpoint });
     } else {
       out = await runner.run(workflow.workflow, input);
     }
