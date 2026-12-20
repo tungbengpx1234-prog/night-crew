@@ -1,0 +1,20 @@
+From 400a06cd18afc235263cfadb41607cfa3459d231 Mon Sep 17 00:00:00 2001
+From: Tung Luu <tungbengpx1@gmail.com>
+Date: Sun, 20 Dec 2026 21:38:14 +0000
+Subject: [PATCH] fix(night-crew): resolve typescript:S7773 in
+ src/toml/extract.ts
+
+
+diff --git a/target/src/toml/extract.ts b/target/src/toml/extract.ts
+index 4c12cd8..86b4c92 100644
+--- a/target/src/toml/extract.ts
++++ b/target/src/toml/extract.ts
+@@ -240,7 +240,7 @@ function parseIntegerBaseN(
+ 
+ function parseInteger(ctx: ParseContext, str: string, base: NumberBase, startPtr: number) {
+ 	if (ctx.bi !== true) int: {
+-		let val = parseInt(str, base)
++		let val = Number.parseInt(str, base)
+ 		if (!Number.isSafeInteger(val)) {
+ 			if (ctx.bi) break int
+ 			TomlError.x('integer value cannot be represented losslessly', ctx, startPtr)

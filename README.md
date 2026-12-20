@@ -2,11 +2,38 @@
 
 **Built for the [WeMakeDevs Night Shift Hackathon](https://www.wemakedevs.org/hackathons/nightshift) (Sonar × Future AGI).**
 
-Night Crew is a crash-safe, 5-agent engineering crew powered by **Omega** (`@future-agi/omega-core` & `@future-agi/omega-sdk`) and **Tirion** (Sonar's coding agent) that works overnight while you sleep: it audits a TypeScript codebase via **SonarQube Cloud** + local static analysis, ranks findings, fixes each issue in an isolated `git worktree` using headless **Tirion** with a **verifier-feedback repair loop**, verifies tests/typecheck/lint/Sonar Quality Gate, opens review-ready PRs (never auto-merging), and leaves an actionable **Morning Report** ("Needs You This Morning" + Per-File Outcome in Markdown & self-contained HTML) by sunrise.
+Night Crew is a crash-safe, 5-agent engineering crew powered by **Omega** (`@future-agi/omega-core` & `@future-agi/omega-sdk`) and **Tirion** (Sonar's coding agent) that works overnight while you sleep: it audits a TypeScript codebase via **SonarQube Cloud** + local static analysis, ranks findings, fixes each issue in an isolated `git worktree` using headless **Tirion** with a **verifier-feedback repair loop**, verifies tests/typecheck/lint/Sonar Quality Gate, opens review-ready PRs (the v2 shift merges a PR only after GitHub Actions and the live SonarQube Cloud PR Quality Gate both pass), and leaves an actionable **Morning Report** ("Needs You This Morning" + Per-File Outcome in Markdown & self-contained HTML) by sunrise.
 
-Everything runs at **$0 LLM cost** on local **Ollama (`qwen3:4b`)** — no paid LLM API keys required.
+The original Dec 19 shift ran at **$0 LLM cost** on local **Ollama (`qwen3:4b`)**. The Dec 20–21 v2 shift used Tirion with **`gpt-5.4-mini`** under a hard budget cap; see the v2 results below.
 
 ---
+
+## v2 Upgrade Results (real codebase, live SonarQube Cloud PRs) — 20–21 Dec 2026
+
+**Target codebase:** `target/` is a vendored snapshot of the real MIT library [unjs/ufo](https://github.com/unjs/ufo) plus the real MIT TOML library smol-toml under `target/src/toml/` (see [target/README.md](./target/README.md)). SonarQube Cloud scans `target/src` for real.
+
+**Honest timeline of shift `shift-2026-12-20T15-00-30-033Z`:**
+- Started **20 Dec 2026 22:00:30 (UTC+7)** as a paced 6.25h window (deadline 21 Dec 04:15:30 UTC+7).
+- Slots 1–3 ran on schedule and merged PR #2, #3 and #4, each after GitHub Actions `success` and live SonarQube Cloud PR Quality Gate `OK` with `pr_new_issues=0`.
+- Last log line before the gap: **20 Dec 2026 23:18:22 (UTC+7)** — "Slot #3 complete; sleeping 2168s". The Night Crew process (PID 2433793) was **not running** when checked at **21 Dec 04:30 (UTC+7)**, and no slot #4 was ever logged. **This was not one uninterrupted 6.25h run.** The shift log records no crash, error, or OOM from Night Crew itself, so the cause of the stop is not proven here.
+- At **21 Dec 2026 04:32:39 (UTC+7)** the shift was resumed from its SQLite checkpoint: `RESUMED from checkpoint: ... completed=3 skipped=[...3 tasks...]`. The 3 already-merged tasks were skipped, and the remaining tasks ran to completion at **04:41:53 (UTC+7)**.
+
+**Results (verified live on GitHub and SonarQube Cloud on 21 Dec 2026, ~04:45 UTC+7):**
+- **8 of 9 planned tasks completed**, 1 rolled back, 1 crash resume. Shift API spend: **$0.1317 / $1.30 cap** ([runs/v2/cost-ledger.json](./runs/v2/cost-ledger.json)).
+- **8 pull requests merged by the v2 shift**: [#2](https://github.com/tungbengpx1234-prog/night-crew/pull/2), [#3](https://github.com/tungbengpx1234-prog/night-crew/pull/3), [#4](https://github.com/tungbengpx1234-prog/night-crew/pull/4), [#5](https://github.com/tungbengpx1234-prog/night-crew/pull/5), [#6](https://github.com/tungbengpx1234-prog/night-crew/pull/6), [#7](https://github.com/tungbengpx1234-prog/night-crew/pull/7), [#8](https://github.com/tungbengpx1234-prog/night-crew/pull/8), [#9](https://github.com/tungbengpx1234-prog/night-crew/pull/9). The earlier live smoke test [PR #1](https://github.com/tungbengpx1234-prog/night-crew/pull/1) was also merged through the same gate, so **9 Night Crew PRs** are merged in total.
+- SonarQube Cloud open issues on `main`: **10 before PR #1 → 9 at v2 shift start → 0 now**. Quality Gate **OK**, coverage **85.8%**, 0 bugs, 0 vulnerabilities, 0 code smells, **0 open issues in Night Crew's own `src/`**. GitHub Actions `CI & SonarQube Quality Gate` on `main` (`153af61`): **success**.
+- The rolled-back task (`src/toml/stringify.ts` line 87, `typescript:S7773`) ended with "Tirion produced an empty diff". PR #9 had already replaced **both** remaining `isNaN` calls in that file (lines 87 and 102) with `Number.isNaN`, which is why the next scan shows 0 open issues.
+- Pull-the-plug proof: [runs/pull-the-plug-proof.log](./runs/pull-the-plug-proof.log). A real `kill -9` hit the process while task 2 was in flight; resume recovered from the Omega checkpoint, skipped completed task 1, and finished **2/2** tasks (cost $0.0194).
+- Local verification after the shift: Night Crew **32/32 tests passing** (8 files, 82.54% line coverage), lint 0 errors (6 complexity warnings), typecheck clean; target suite **641 passed, 12 skipped**.
+
+**Report caveat:** the generated [runs/v2/morning-report.md](./runs/v2/morning-report.md) still labels merged PRs as "awaiting human review" / "nothing was merged automatically", and its per-file table marks `src/toml/stringify.ts` as fixed even though that file's last task rolled back. The log and GitHub PR states above are the accurate record: PRs #2–#9 were merged automatically only after CI and the SonarQube PR gate passed.
+
+**v2 artifacts (unmodified copies):**
+- Full shift log including the resume: [runs/v2/night-shift.log](./runs/v2/night-shift.log) and console capture [runs/v2/night-shift-v2.stdout.log](./runs/v2/night-shift-v2.stdout.log)
+- Snapshot taken at the 04:30 check, before the resume (ends at 23:18:22 UTC+7): [runs/v2/interrupted-snapshot-2318/](./runs/v2/interrupted-snapshot-2318/)
+- Morning report: [runs/v2/morning-report.md](./runs/v2/morning-report.md) / [runs/v2/morning-report.html](./runs/v2/morning-report.html)
+- Cost ledger: [runs/v2/cost-ledger.json](./runs/v2/cost-ledger.json)
+- Tirion transcripts: [runs/v2/tirion/](./runs/v2/tirion/), patches: [runs/v2/patches/](./runs/v2/patches/)
 
 ## Architecture
 

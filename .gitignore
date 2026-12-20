@@ -14,3 +14,5 @@ runs/worktrees/
 runs/shift-window.json
 target/node_modules
 target/coverage
+!runs/pull-the-plug-proof.log
+!runs/v2/**/*.log

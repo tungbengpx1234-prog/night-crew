@@ -1,0 +1,40 @@
+From 9d01bd0f7325383864db533edb384f4a7f180317 Mon Sep 17 00:00:00 2001
+From: Tung Luu <tungbengpx1@gmail.com>
+Date: Sun, 20 Dec 2026 15:38:57 +0000
+Subject: [PATCH] fix(night-crew): resolve typescript:S8786 in src/parse.ts
+
+
+diff --git a/target/src/parse.ts b/target/src/parse.ts
+index b2a2e7e..52e389a 100644
+--- a/target/src/parse.ts
++++ b/target/src/parse.ts
+@@ -194,8 +194,6 @@ export function stringifyParsedURL(parsed: Partial<ParsedURL>): string {
+   return proto + auth + host + pathname + search + hash;
+ }
+ 
+-const FILENAME_STRICT_REGEX = /\/([^/]+\.[^/]+)$/;
+-const FILENAME_REGEX = /\/([^/]+)$/;
+ 
+ /**
+  * Parses a URL and returns last segment in path as filename.
+@@ -222,8 +220,16 @@ export function parseFilename(
+   opts?: { strict?: boolean },
+ ): string | undefined {
+   const { pathname } = parseURL(input);
+-  const matches = opts?.strict
+-    ? pathname.match(FILENAME_STRICT_REGEX)
+-    : pathname.match(FILENAME_REGEX);
+-  return matches ? matches[1] : undefined;
++  if (opts?.strict) {
++    const segment = pathname.slice(pathname.lastIndexOf("/") + 1);
++    const dot = segment.lastIndexOf(".");
++    return dot > 0 && dot < segment.length - 1 ? segment : undefined;
++  }
++
++  const lastSlash = pathname.lastIndexOf("/");
++  if (lastSlash < 0 || lastSlash === pathname.length - 1) {
++    return undefined;
++  }
++
++  return pathname.slice(lastSlash + 1);
+ }

@@ -1,0 +1,56 @@
+=== PHASE 1: START 2-TASK SHIFT ===
+[pull-the-plug] Started Night Crew PID=2429827
+[2026-12-20 21:59:17 UTC+7 | 2026-12-20T14:59:17.877Z] [system] Started new Night Crew shift shift-2026-12-20T14-59-17-876Z targeting /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/target
+[2026-12-20 21:59:17 UTC+7 | 2026-12-20T14:59:17.915Z] [scout] Scanning /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/target (SonarQube Cloud + local ESLint)...
+[2026-12-20 21:59:18 UTC+7 | 2026-12-20T14:59:18.170Z] [scout] Found 9 finding(s): 9 from SonarQube (in target), 0 from local scanner.
+[2026-12-20 21:59:18 UTC+7 | 2026-12-20T14:59:18.174Z] [planner] Prioritized 2 task(s): task-sonar-target-src-toml-stringify-ts-l86-s128(70), task-sonar-target-src-parse-ts-l197-s8786(45)
+[2026-12-20 21:59:18 UTC+7 | 2026-12-20T14:59:18.183Z] [fixer] Starting task-sonar-target-src-toml-stringify-ts-l86-s128 (attempt 1) on branch night-crew/fix-sonar-target-src-toml-stringify-ts-l86-s128 for src/toml/stringify.ts
+[2026-12-20 21:59:24 UTC+7 | 2026-12-20T14:59:24.781Z] [cost] Tirion fix for task-sonar-target-src-toml-stringify-ts-l86-s128: in=37950 cached=33934 out=583 call=$0.0082 total=$0.0082/$1.40
+[2026-12-20 21:59:24 UTC+7 | 2026-12-20T14:59:24.822Z] [fixer] Tirion finished task-sonar-target-src-toml-stringify-ts-l86-s128: exit=0 session=sess_eae04cc087cdfcbb duration=7s changedFiles=1
+[2026-12-20 21:59:24 UTC+7 | 2026-12-20T14:59:24.827Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-sonar-target-src-toml-stringify-ts-l86-s128...
+[2026-12-20 21:59:28 UTC+7 | 2026-12-20T14:59:28.799Z] [verifier] Checks for task-sonar-target-src-toml-stringify-ts-l86-s128: test=PASS typecheck=PASS lint=PASS sonar=OK
+[2026-12-20 21:59:28 UTC+7 | 2026-12-20T14:59:28.839Z] [verifier] Verified & recorded task-sonar-target-src-toml-stringify-ts-l86-s128: commit=91d5a27 mode=local-branch pr=local-branch sonar=OK
+[2026-12-20 21:59:28 UTC+7 | 2026-12-20T14:59:28.874Z] [fixer] Starting task-sonar-target-src-parse-ts-l197-s8786 (attempt 1) on branch night-crew/fix-sonar-target-src-parse-ts-l197-s8786 for src/parse.ts
+[pull-the-plug] Task 1 completed and Task 2 in-flight — sending SIGKILL (kill -9 2429827) at 2026-12-20 14:59:31 UTC!
+
+=== PHASE 2: RESUME FROM OMEGA CHECKPOINT ===
+[2026-12-20 21:59:32 UTC+7 | 2026-12-20T14:59:32.969Z] [system] Cleaned 1 stale git worktree(s) left from prior run.
+[2026-12-20 21:59:32 UTC+7 | 2026-12-20T14:59:32.972Z] [system] RESUMED from checkpoint: shift=shift-2026-12-20T14-59-17-876Z completed=1 skipped=[task-sonar-target-src-toml-stringify-ts-l86-s128] recovered_in_flight=[task-sonar-target-src-parse-ts-l197-s8786] resuming=task-sonar-target-src-parse-ts-l197-s8786
+[2026-12-20 21:59:32 UTC+7 | 2026-12-20T14:59:32.972Z] [system] Skipping already-finished task task-sonar-target-src-toml-stringify-ts-l86-s128 (state=completed)
+[2026-12-20 21:59:33 UTC+7 | 2026-12-20T14:59:33.009Z] [fixer] Starting task-sonar-target-src-parse-ts-l197-s8786 (attempt 2) on branch night-crew/fix-sonar-target-src-parse-ts-l197-s8786 for src/parse.ts
+[2026-12-20 21:59:38 UTC+7 | 2026-12-20T14:59:38.288Z] [cost] Tirion fix for task-sonar-target-src-parse-ts-l197-s8786: in=36092 cached=29582 out=922 call=$0.0112 total=$0.0194/$1.40
+[2026-12-20 21:59:38 UTC+7 | 2026-12-20T14:59:38.322Z] [fixer] Tirion finished task-sonar-target-src-parse-ts-l197-s8786: exit=0 session=sess_1a347b9de5d804c7 duration=5s changedFiles=1
+[2026-12-20 21:59:38 UTC+7 | 2026-12-20T14:59:38.328Z] [verifier] Running test + typecheck + lint + Sonar gate in worktree for task-sonar-target-src-parse-ts-l197-s8786...
+[2026-12-20 21:59:42 UTC+7 | 2026-12-20T14:59:42.293Z] [verifier] Checks for task-sonar-target-src-parse-ts-l197-s8786: test=PASS typecheck=PASS lint=PASS sonar=OK
+[2026-12-20 21:59:42 UTC+7 | 2026-12-20T14:59:42.322Z] [verifier] Verified & recorded task-sonar-target-src-parse-ts-l197-s8786: commit=c26ac68 mode=local-branch pr=local-branch sonar=OK
+[2026-12-20 21:59:52 UTC+7 | 2026-12-20T14:59:52.555Z] [reporter] Morning report written: /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/runs-ptp/morning-report.md and /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/runs-ptp/morning-report.html (completed=2/2, failed=0, resumed=true)
+Shift shift-2026-12-20T14-59-17-876Z finished with status=completed. Report: /workspace/mui-2-bounty-pr/night-shift-agent/night-crew/runs-ptp/morning-report.md
+
+=== PULL-THE-PLUG COST LEDGER ===
+{
+  "maxBudgetUsd": 1.4,
+  "totalInputTokens": 74042,
+  "totalCachedInputTokens": 63516,
+  "totalOutputTokens": 1505,
+  "totalCostUsd": 0.019431,
+  "records": [
+    {
+      "taskId": "task-sonar-target-src-toml-stringify-ts-l86-s128",
+      "phase": "fix",
+      "inputTokens": 37950,
+      "cachedInputTokens": 33934,
+      "outputTokens": 583,
+      "costUsd": 0.008181,
+      "timestamp": "2026-12-20T14:59:24.781Z"
+    },
+    {
+      "taskId": "task-sonar-target-src-parse-ts-l197-s8786",
+      "phase": "fix",
+      "inputTokens": 36092,
+      "cachedInputTokens": 29582,
+      "outputTokens": 922,
+      "costUsd": 0.01125,
+      "timestamp": "2026-12-20T14:59:38.288Z"
+    }
+  ]
+}

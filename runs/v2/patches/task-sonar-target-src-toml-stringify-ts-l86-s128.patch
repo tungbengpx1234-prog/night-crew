@@ -1,0 +1,20 @@
+From a28262536183e1dd03f69bfe1d2dd5dc0d35188d Mon Sep 17 00:00:00 2001
+From: Tung Luu <tungbengpx1@gmail.com>
+Date: Sun, 20 Dec 2026 15:00:39 +0000
+Subject: [PATCH] fix(night-crew): resolve typescript:S128 in
+ src/toml/stringify.ts
+
+
+diff --git a/target/src/toml/stringify.ts b/target/src/toml/stringify.ts
+index 6b55b67..7ba512c 100644
+--- a/target/src/toml/stringify.ts
++++ b/target/src/toml/stringify.ts
+@@ -88,6 +88,8 @@ function stringifyValue(val: any, type: ExtendedType, depth: number, numberAsFlo
+ 			if (val === Infinity) return 'inf'
+ 			if (val === -Infinity) return '-inf'
+ 			if (Number.isInteger(val) && (numberAsFloat || !Number.isSafeInteger(val))) return val.toFixed(1)
++			return val.toString()
++
+ 		case 'bigint':
+ 		case 'boolean':
+ 		case 'temporal':

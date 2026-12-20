@@ -1,0 +1,19 @@
+From cc8b096f2b5de80be625626dc819b315acdfbe90 Mon Sep 17 00:00:00 2001
+From: Tung Luu <tungbengpx1@gmail.com>
+Date: Sun, 20 Dec 2026 21:36:35 +0000
+Subject: [PATCH] fix(night-crew): resolve typescript:S7773 in
+ src/toml/extract.ts
+
+
+diff --git a/target/src/toml/extract.ts b/target/src/toml/extract.ts
+index 192002a..4c12cd8 100644
+--- a/target/src/toml/extract.ts
++++ b/target/src/toml/extract.ts
+@@ -205,7 +205,7 @@ function parseNumber(
+ 	if (hasUnderscores) str = str.replaceAll('_', '') // perf: replaceAll 1.25x faster than replace with a regex
+ 
+ 	return state > 1
+-		? parseFloat(str)
++		? Number.parseFloat(str)
+ 		: parseInteger(ctx, str, 10, startPtr)
+ }

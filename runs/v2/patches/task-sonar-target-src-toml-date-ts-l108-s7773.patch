@@ -1,0 +1,19 @@
+From 90a792c69adab84758d065759af0cd92b460103a Mon Sep 17 00:00:00 2001
+From: Tung Luu <tungbengpx1@gmail.com>
+Date: Sun, 20 Dec 2026 21:32:52 +0000
+Subject: [PATCH] fix(night-crew): resolve typescript:S7773 in src/toml/date.ts
+
+
+diff --git a/target/src/toml/date.ts b/target/src/toml/date.ts
+index bea3e5d..5ed832e 100644
+--- a/target/src/toml/date.ts
++++ b/target/src/toml/date.ts
+@@ -105,7 +105,7 @@ export class TomlDate extends Date {
+ 		}
+ 
+ 		super(date)
+-		if (!isNaN(this.getTime())) {
++		if (!Number.isNaN(this.getTime())) {
+ 			this.#hasDate = hasDate
+ 			this.#hasTime = hasTime
+ 			this.#offset = offset

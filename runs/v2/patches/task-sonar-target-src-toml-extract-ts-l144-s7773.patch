@@ -1,0 +1,20 @@
+From a75864cfd587f1c7efb7f136be01cd2759a2672e Mon Sep 17 00:00:00 2001
+From: Tung Luu <tungbengpx1@gmail.com>
+Date: Sun, 20 Dec 2026 21:34:41 +0000
+Subject: [PATCH] fix(night-crew): resolve typescript:S7773 in
+ src/toml/extract.ts
+
+
+diff --git a/target/src/toml/extract.ts b/target/src/toml/extract.ts
+index 01625fe..192002a 100644
+--- a/target/src/toml/extract.ts
++++ b/target/src/toml/extract.ts
+@@ -141,7 +141,7 @@ function parseNumber(
+ 	if (c === 0x6e /* n */) {
+ 		if (ctx.s.charCodeAt(++ctx.p) !== 0x61 || ctx.s.charCodeAt(++ctx.p) !== 0x6e)
+ 			TomlError.x('invalid value', ctx, startPtr)
+-		return ctx.p++, NaN
++		return ctx.p++, Number.NaN
+ 	}
+ 
+ 	// Leading zero

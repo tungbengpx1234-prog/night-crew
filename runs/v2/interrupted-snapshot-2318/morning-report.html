@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Night Crew — Morning Report (shift-2026-12-20T15-00-30-033Z)</title>
+  <style>
+    :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --ok:#3fb950; --err:#f85149; --accent:#58a6ff; }
+    body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    .wrap { max-width:1100px; margin:0 auto; padding:32px 20px; }
+    header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:16px; border-bottom:1px solid var(--border); padding-bottom:20px; margin-bottom:24px; }
+    h1 { margin:0 0 6px; font-size:26px; }
+    .sub { color:var(--muted); font-size:13px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin:20px 0 28px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; }
+    .metric-label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; }
+    .metric-val { font-size:28px; font-weight:700; margin-top:4px; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid var(--border); }
+    .badge.ok { color:var(--ok); border-color:rgba(63,185,80,0.4); background:rgba(63,185,80,0.12); }
+    .badge.err { color:var(--err); border-color:rgba(248,81,73,0.4); background:rgba(248,81,73,0.12); }
+    .badge.muted { color:var(--muted); background:rgba(139,148,158,0.12); }
+    table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden; font-size:13px; }
+    th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+    th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; color:#c9d1d9; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .needs { list-style:none; padding:0; margin:0 0 24px; }
+    .needs li { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:10px 14px; margin-bottom:8px; }
+    .summary { background:var(--card); border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:8px; padding:16px; margin-bottom:24px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Night Crew — Morning Report</h1>
+        <div class="sub">Shift <code>shift-2026-12-20T15-00-30-033Z</code> &middot; Generated 2026-12-20 23:18:22 UTC+7 | 2026-12-20T16:18:22.740Z</div>
+      </div>
+      <div>
+        <span class="badge ok">SonarQube Gate: OK</span>
+      </div>
+    </header>
+
+    <div class="summary">
+      <strong>Executive Summary:</strong> Night Crew completed 3/9 planned maintenance task(s) in shift shift-2026-12-20T15-00-30-033Z (0 failed and safely rolled back; 0 crash resume(s); SonarQube Quality Gate: OK). Total API spend: $0.0460 / $1.30.
+    </div>
+
+    <div class="grid">
+      <div class="card"><div class="metric-label">Planned Tasks</div><div class="metric-val">9</div></div>
+      <div class="card"><div class="metric-label">Completed &amp; Verified</div><div class="metric-val" style="color:var(--ok)">3</div></div>
+      <div class="card"><div class="metric-label">Failed / Rolled Back</div><div class="metric-val" style="color:var(--err)">0</div></div>
+      <div class="card"><div class="metric-label">Pending</div><div class="metric-val">6</div></div>
+      <div class="card"><div class="metric-label">Total Attempts</div><div class="metric-val">3</div></div>
+      <div class="card"><div class="metric-label">Crash Resumes</div><div class="metric-val">0</div></div>
+    </div>
+
+    <h2>Needs You This Morning</h2>
+    <ul class="needs">
+      <li><span class="badge ok">review</span> <code>src/parse.ts</code> — verified fix ready for your review (<code>https://github.com/tungbengpx1234-prog/night-crew/pull/3</code>); nothing was merged automatically.</li>
+      <li><span class="badge err">needs you</span> <code>src/toml/date.ts</code> — 1 round(s), last result: still pending</li>
+      <li><span class="badge ok">review</span> <code>src/toml/error.ts</code> — verified fix ready for your review (<code>https://github.com/tungbengpx1234-prog/night-crew/pull/4</code>); nothing was merged automatically.</li>
+      <li><span class="badge err">needs you</span> <code>src/toml/extract.ts</code> — 3 round(s), last result: still pending</li>
+      <li><span class="badge ok">review</span> <code>src/toml/stringify.ts</code> — verified fix ready for your review (<code>https://github.com/tungbengpx1234-prog/night-crew/pull/2</code>); nothing was merged automatically.</li>
+      
+      
+    </ul>
+
+    <h2>Shift Task Ledger</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Task</th>
+          <th>File</th>
+          <th>State</th>
+          <th>Branch</th>
+          <th>Commit / PR</th>
+          <th>Priority</th>
+          <th>Attempts</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+        <td><code>task-sonar-target-src-toml-stringify-ts-l86-s128</code></td>
+        <td><code>src/toml/stringify.ts</code></td>
+        <td><span class="badge ok">pr_opened</span></td>
+        <td><code>night-crew/fix-sonar-target-src-toml-stringify-ts-l86-s128</code></td>
+        <td><a href="https://github.com/tungbengpx1234-prog/night-crew/pull/2" target="_blank" rel="noreferrer">View PR</a></td>
+        <td>70</td>
+        <td>1</td>
+        <td>BLOCKER (1 issues: typescript:S128) via sonarqube</td>
+      </tr>
+<tr>
+        <td><code>task-sonar-target-src-parse-ts-l197-s8786</code></td>
+        <td><code>src/parse.ts</code></td>
+        <td><span class="badge ok">pr_opened</span></td>
+        <td><code>night-crew/fix-sonar-target-src-parse-ts-l197-s8786</code></td>
+        <td><a href="https://github.com/tungbengpx1234-prog/night-crew/pull/3" target="_blank" rel="noreferrer">View PR</a></td>
+        <td>45</td>
+        <td>1</td>
+        <td>MAJOR (1 issues: typescript:S8786) via sonarqube</td>
+      </tr>
+<tr>
+        <td><code>task-sonar-target-src-toml-error-ts-l45-s7767</code></td>
+        <td><code>src/toml/error.ts</code></td>
+        <td><span class="badge ok">pr_opened</span></td>
+        <td><code>night-crew/fix-sonar-target-src-toml-error-ts-l45-s7767</code></td>
+        <td><a href="https://github.com/tungbengpx1234-prog/night-crew/pull/4" target="_blank" rel="noreferrer">View PR</a></td>
+        <td>45</td>
+        <td>1</td>
+        <td>MAJOR (1 issues: typescript:S7767) via sonarqube</td>
+      </tr>
+<tr>
+        <td><code>task-sonar-target-src-toml-date-ts-l108-s7773</code></td>
+        <td><code>src/toml/date.ts</code></td>
+        <td><span class="badge muted">pending</span></td>
+        <td><code>night-crew/fix-sonar-target-src-toml-date-ts-l108-s7773</code></td>
+        <td>—</td>
+        <td>30</td>
+        <td>0</td>
+        <td>MINOR (1 issues: typescript:S7773) via sonarqube</td>
+      </tr>
+<tr>
+        <td><code>task-sonar-target-src-toml-extract-ts-l144-s7773</code></td>
+        <td><code>src/toml/extract.ts</code></td>
+        <td><span class="badge muted">pending</span></td>
+        <td><code>night-crew/fix-sonar-target-src-toml-extract-ts-l144-s7773</code></td>
+        <td>—</td>
+        <td>30</td>
+        <td>0</td>
+        <td>MINOR (1 issues: typescript:S7773) via sonarqube</td>
+      </tr>
+<tr>
+        <td><code>task-sonar-target-src-toml-extract-ts-l208-s7773</code></td>
+        <td><code>src/toml/extract.ts</code></td>
+        <td><span class="badge muted">pending</span></td>
+        <td><code>night-crew/fix-sonar-target-src-toml-extract-ts-l208-s7773</code></td>
+        <td>—</td>
+        <td>30</td>
+        <td>0</td>
+        <td>MINOR (1 issues: typescript:S7773) via sonarqube</td>
+      </tr>
+<tr>
+        <td><code>task-sonar-target-src-toml-extract-ts-l243-s7773</code></td>
+        <td><code>src/toml/extract.ts</code></td>
+        <td><span class="badge muted">pending</span></td>
+        <td><code>night-crew/fix-sonar-target-src-toml-extract-ts-l243-s7773</code></td>
+        <td>—</td>
+        <td>30</td>
+        <td>0</td>
+        <td>MINOR (1 issues: typescript:S7773) via sonarqube</td>
+      </tr>
+<tr>
+        <td><code>task-sonar-target-src-toml-stringify-ts-l100-s7773</code></td>
+        <td><code>src/toml/stringify.ts</code></td>
+        <td><span class="badge muted">pending</span></td>
+        <td><code>night-crew/fix-sonar-target-src-toml-stringify-ts-l100-s7773</code></td>
+        <td>—</td>
+        <td>30</td>
+        <td>0</td>
+        <td>MINOR (1 issues: typescript:S7773) via sonarqube</td>
+      </tr>
+<tr>
+        <td><code>task-sonar-target-src-toml-stringify-ts-l87-s7773</code></td>
+        <td><code>src/toml/stringify.ts</code></td>
+        <td><span class="badge muted">pending</span></td>
+        <td><code>night-crew/fix-sonar-target-src-toml-stringify-ts-l87-s7773</code></td>
+        <td>—</td>
+        <td>30</td>
+        <td>0</td>
+        <td>MINOR (1 issues: typescript:S7773) via sonarqube</td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>
