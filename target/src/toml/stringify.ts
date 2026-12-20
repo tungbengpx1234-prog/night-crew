@@ -84,7 +84,7 @@ function stringifyValue(val: any, type: ExtendedType, depth: number, numberAsFlo
 	switch (type) {
 		// @ts-ignore -- intentional fallthrough case
 		case 'number':
-			if (isNaN(val)) return 'nan'
+			if (Number.isNaN(val)) return 'nan'
 			if (val === Infinity) return 'inf'
 			if (val === -Infinity) return '-inf'
 			if (Number.isInteger(val) && (numberAsFloat || !Number.isSafeInteger(val))) return val.toFixed(1)
@@ -99,7 +99,7 @@ function stringifyValue(val: any, type: ExtendedType, depth: number, numberAsFlo
 			return formatString(val)
 
 		case 'date':
-			if (isNaN(val.getTime())) throw new TypeError('cannot serialize invalid date')
+			if (Number.isNaN(val.getTime())) throw new TypeError('cannot serialize invalid date')
 			return val.toISOString()
 
 		case 'object':
